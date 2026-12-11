@@ -1,0 +1,94 @@
+{
+  "name": "claude-assistant",
+  "version": "0.1.0",
+  "description": "Dynamic island per Windows 11 che fa da interfaccia a Claude Code, con modalità immersiva.",
+  "main": "dist/main/main.js",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs && electron .",
+    "start": "electron .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:visual": "node scripts/visual-check.mjs",
+    "dist:win": "node scripts/build.mjs && electron-builder --win nsis --x64 --publish never"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AEBWP/claude-assistant.git"
+  },
+  "author": "AEBWP",
+  "license": "UNLICENSED",
+  "bugs": {
+    "url": "https://github.com/AEBWP/claude-assistant/issues"
+  },
+  "homepage": "https://github.com/AEBWP/claude-assistant#readme",
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.341",
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "koffi": "^3.5.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@fontsource/chakra-petch": "^5.3.1",
+    "@fontsource/share-tech-mono": "^5.3.1",
+    "@huggingface/transformers": "^4.3.2",
+    "@types/node": "^26.6.12",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "marked": "^18.4.1",
+    "mermaid": "^12.4.1",
+    "typescript": "~5.9",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "productName": "Isola Claude",
+  "private": true,
+  "build": {
+    "appId": "it.aebwp.isolaclaude",
+    "productName": "Isola Claude",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/@anthropic-ai/claude-agent-sdk-*/**",
+      "node_modules/koffi/**",
+      "node_modules/@koromix/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Isola-Claude-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Isola Claude"
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "icon": "build/icon.png"
+    }
+  }
+}

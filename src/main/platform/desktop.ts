@@ -1,0 +1,41 @@
+// Integrazione con il desktop. Su Windows usa le API Win32 tramite koffi;
+// sulle altre piattaforme le funzioni non fanno nulla (sviluppo e test su Linux).
+import type { BrowserWindow } from 'electron';
+
+export interface DesktopIntegration {
+  /** Riduce a icona le finestre delle altre app. Restituisce un gettone per ripristinarle. */
+  minimizeOthers(): unknown[];
+  /** Ripristina le finestre ridotte da minimizeOthers, dalla più bassa alla più alta. */
+  restore(token: unknown[]): void;
+  /** Tiene la finestra sotto tutte le altre, anche quando riceve il fuoco. */
+  keepAtBottom(win: BrowserWindow): void;
+  /** Porta la finestra in fondo una volta. */
+  sendToBottom(win: BrowserWindow): void;
+  /** Aggancia la finestra allo sfondo del desktop (solo visiva). Restituisce false se non riesce. */
+  attachToWallpaper(win: BrowserWindow): boolean;
+  readonly native: boolean;
+}
+
+class NoopDesktop implements DesktopIntegration {
+  readonly native = false;
+  minimizeOthers(): unknown[] {
+    return [];
+  }
+  restore(): void {}
+  keepAtBottom(): void {}
+  sendToBottom(): void {}
+  attachToWallpaper(): boolean {
+    return false;
+  }
+}
+
+export function createDesktop(): DesktopIntegration {
+  if (process.platform !== 'win32') return new NoopDesktop();
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Win32Desktop } = require('./win32') as typeof import('./win32');
+    return new Win32Desktop();
+  } catch {
+    return new NoopDesktop();
+  }
+}
