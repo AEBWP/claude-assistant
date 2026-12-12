@@ -271,6 +271,11 @@ $('.psend').addEventListener('click', (e) => {
   e.stopPropagation();
   void sendVoice();
 });
+$('.pimm').addEventListener('click', (e) => {
+  e.stopPropagation();
+  cancelVoice();
+  void api().setImmersive(true);
+});
 $('.pmic').addEventListener('click', (e) => {
   e.stopPropagation();
   void micToggle();
@@ -722,7 +727,7 @@ pill.addEventListener('pointerleave', () => {
   ist.hov = now() + 0.7;
   api().islandMouse(false);
 });
-const busyTarget = (e: Event) => !!(e.target as HTMLElement).closest('.psend,.pcan,.pmic,.ptx,.pbb');
+const busyTarget = (e: Event) => !!(e.target as HTMLElement).closest('.psend,.pcan,.pmic,.pimm,.ptx,.pbb');
 pill.addEventListener('click', (e) => {
   if (X.x > 0 || busyTarget(e)) return;
   if (attention && !snap.immersive) return;
