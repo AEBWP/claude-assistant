@@ -157,6 +157,8 @@ function setPhase(phase: TransitionPhase): void {
   store.setMode({ phase, at: phaseStart });
 }
 
+let immersiveInitialBounds: Electron.Rectangle | null = null;
+
 function setImmersive(on: boolean): void {
   const phase = store.mode.phase;
   if (on && (phase === 'entering' || phase === 'immersive')) return;
@@ -169,6 +171,7 @@ function setImmersive(on: boolean): void {
     if (settings.immersiveLayer === 'sfondo-desktop' && desktop.attachToWallpaper(immersive)) immersive.showInactive();
     else {
       immersive.show();
+      fitImmersive(immersive);
       desktop.sendToBottom(immersive);
       immersive.focus();
     }
@@ -190,9 +193,21 @@ function setImmersive(on: boolean): void {
   }
 }
 
+/** La finestra immersiva deve coprire esattamente il monitor principale. */
+function fitImmersive(w: BrowserWindow): void {
+  const b = screen.getPrimaryDisplay().bounds;
+  const c = w.getBounds();
+  if (c.x !== b.x || c.y !== b.y || c.width !== b.width || c.height !== b.height) w.setBounds(b);
+}
+
 function createImmersiveWindow(): BrowserWindow {
   const w = createImmersive();
+  immersiveInitialBounds = w.getBounds();
   desktop.keepAtBottom(w);
+  // Windows può spostarla o ridurla all'area di lavoro: la si rimette a posto.
+  w.on('moved', () => fitImmersive(w));
+  w.on('resized', () => fitImmersive(w));
+  w.on('show', () => fitImmersive(w));
   w.on('close', (e) => {
     if (!quitting) {
       e.preventDefault();
@@ -408,7 +423,10 @@ async function start(): Promise<void> {
   registerShortcuts();
   applyLoginItem();
   startCursorFeed();
-  screen.on('display-metrics-changed', () => island?.setBounds(islandBounds()));
+  screen.on('display-metrics-changed', () => {
+    island?.setBounds(islandBounds());
+    if (immersive && !immersive.isDestroyed()) fitImmersive(immersive);
+  });
   app.on('second-instance', () => openSettings());
   app.on('before-quit', () => {
     quitting = true;
@@ -432,6 +450,7 @@ async function start(): Promise<void> {
       encryption: encryptionAvailable,
       setImmersive,
       immersiveVisible: () => !!immersive && !immersive.isDestroyed() && immersive.isVisible(),
+      immersiveInitialBounds: () => immersiveInitialBounds,
       immersiveWindow: () => (immersive && !immersive.isDestroyed() ? immersive : null),
       minimizedCount: () => minimized.length,
       enterMs: () => transitionMs('entering'),

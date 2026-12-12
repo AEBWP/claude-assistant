@@ -15,6 +15,7 @@ export interface SelfTestDeps {
   setImmersive(on: boolean): void;
   immersiveVisible(): boolean;
   immersiveWindow(): BrowserWindow | null;
+  immersiveInitialBounds(): Electron.Rectangle | null;
   minimizedCount(): number;
   enterMs(): number;
   exitMs(): number;
@@ -72,7 +73,12 @@ export async function runSelfTest(out: string, d: SelfTestDeps): Promise<void> {
     r.immersiveAboveDesktop = iw ? d.desktop.isAboveDesktop(iw) : null;
     if (iw) {
       r.immersiveDebug = d.desktop.debugInfo?.(iw);
+      r.immersiveInitialBounds = d.immersiveInitialBounds();
       r.immersiveBounds = iw.getBounds();
+      const pb = screen.getPrimaryDisplay().bounds;
+      const ib = iw.getBounds();
+      const near = (a: number, b: number) => Math.abs(a - b) <= 2;
+      r.immersiveCoversScreen = near(ib.x, pb.x) && near(ib.y, pb.y) && near(ib.width, pb.width) && near(ib.height, pb.height);
       r.displays = screen.getAllDisplays().map((x) => ({ bounds: x.bounds, scale: x.scaleFactor }));
       r.immersiveVisibility = await iw.webContents.executeJavaScript('document.visibilityState').catch((e: unknown) => String(e));
       const img = await iw.webContents.capturePage();
@@ -98,7 +104,7 @@ export async function runSelfTest(out: string, d: SelfTestDeps): Promise<void> {
     errors.push(e instanceof Error ? e.stack ?? e.message : String(e));
   }
   r.errors = errors;
-  r.ok = errors.length === 0 && r.immersiveVisible === true && Number(r.immersivePaintedSamples) > 0 && r.immersiveVisibility === 'visible' && r.immersiveHiddenAfterExit === true && !!r.binary && !String(r.binaryVersion).startsWith('ERRORE') && (process.platform !== 'win32' || (r.nativeDesktop === true && r.immersiveAboveDesktop === true));
+  r.ok = errors.length === 0 && r.immersiveVisible === true && Number(r.immersivePaintedSamples) > 0 && r.immersiveCoversScreen === true && r.immersiveVisibility === 'visible' && r.immersiveHiddenAfterExit === true && !!r.binary && !String(r.binaryVersion).startsWith('ERRORE') && (process.platform !== 'win32' || (r.nativeDesktop === true && r.immersiveAboveDesktop === true));
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(r, null, 2));
   d.quit();
