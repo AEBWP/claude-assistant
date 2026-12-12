@@ -2,9 +2,19 @@
 
 L'app è stata costruita in autonomia seguendo il prototipo e le regole decise insieme. Quando c'era un dubbio ho scelto la soluzione che mi sembrava migliore: qui sotto le trovi tutte, così puoi cambiarle.
 
+## Cosa è già stato verificato su Windows
+
+La CI costruisce l'installer su Windows e avvia l'app impacchettata in modalità autodiagnosi (`ISOLA_SELFTEST`). Su una macchina Windows Server 2025 di GitHub risultano funzionanti:
+- caricamento dell'integrazione nativa (koffi + user32/dwmapi);
+- binario di Claude Code incluso nell'installer (risponde a `--version`);
+- cifratura della chiave API (DPAPI disponibile);
+- entrata nella modalità immersiva: le finestre aperte vengono ridotte a icona, la finestra immersiva copre tutto il monitor, sta subito sopra il desktop ed è disegnata; all'uscita si nasconde e le finestre tornano.
+
+Durante queste prove sono emersi e sono stati corretti tre problemi che su Linux non si vedevano: la finestra immersiva finiva sotto il desktop, veniva spostata fuori dallo schermo dalla gestione dell'ordine Z, e Chromium poteva smettere di disegnarla perché la riteneva coperta.
+
 ## Da provare per prime su Windows
 
-Queste parti non si potevano provare nell'ambiente di sviluppo (Linux, senza Windows e con la rete limitata):
+Queste parti non si potevano provare nell'ambiente di sviluppo (Linux, senza un tuo account Claude e con la rete limitata):
 
 1. **Login**: se sul PC hai già Claude Code con il login fatto, l'app dovrebbe funzionare subito. Altrimenti *Impostazioni → Accedi con Claude Code…* apre una console con il binario incluso: completa il login lì e poi scrivi o detta un prompt.
 2. **Isola**: posizione in alto al centro, click-through fuori dall'isola, sempre in primo piano anche sopra la barra delle applicazioni e i programmi a schermo intero.
