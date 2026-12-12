@@ -75,7 +75,8 @@ export interface SessionDeps {
   apiKey: () => string | null;
   proposeImmersive: ToolDeps['proposeImmersive'];
   notifyArtifact: ToolDeps['notifyArtifact'];
-  onAnswer: (text: string, threads: number) => void;
+  /** cardShown: nel turno Claude ha già mostrato una scheda. */
+  onAnswer: (text: string, threads: number, cardShown: boolean) => void;
 }
 
 const ERR_TEXT: Record<string, string> = {
@@ -98,6 +99,7 @@ export class ClaudeSession {
   private busy = false;
   private initiativePending = false;
   private hiddenTurns = 0;
+  private cardsAtStart = new Set<string>();
   private usageTimer: NodeJS.Timeout | null = null;
   private pruneTimer: NodeJS.Timeout | null = null;
   lastError: string | null = null;
@@ -175,6 +177,7 @@ export class ClaudeSession {
     this.d.store.clearAttentions((a) => a.kind === 'risposta' || a.kind === 'completato' || a.kind === 'errore');
     this.d.store.patch({ activity: 'pensa', action: '', progress: null, error: null });
     this.answerText = '';
+    this.cardsAtStart = new Set(this.d.store.artifacts.map((a) => a.id));
     this.busy = true;
     try {
       await this.ensure();
@@ -457,7 +460,8 @@ export class ClaudeSession {
     }
     const text = this.answerText.trim();
     st.patch({ activity: 'attesa', action: '', progress: null, lastAnswer: text });
-    this.d.onAnswer(text, n);
+    const cardShown = this.d.store.artifacts.some((a) => !this.cardsAtStart.has(a.id));
+    this.d.onAnswer(text, n, cardShown);
   }
 
   private fail(e: unknown): void {

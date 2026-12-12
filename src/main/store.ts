@@ -19,6 +19,7 @@ export class AppStore {
     usage: { ...EMPTY_USAGE },
     immersive: false,
     lastAnswer: '',
+    caption: null,
     error: null,
     authOk: true,
   };

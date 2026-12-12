@@ -111,6 +111,8 @@ export interface AppSnapshot {
   immersive: boolean;
   /** Ultima risposta testuale completa. */
   lastAnswer: string;
+  /** Messaggio breve da mostrare sotto il nucleo (modalità immersiva); id cambia a ogni nuovo messaggio. */
+  caption: { id: number; text: string } | null;
   error: string | null;
   authOk: boolean;
 }

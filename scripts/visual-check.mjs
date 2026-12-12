@@ -163,6 +163,17 @@ const islandClip = { x: 0, y: 0, width: 540, height: 230 };
   await p.context().close();
 }
 
+// --- Domanda sotto il nucleo su uno schermo basso: deve restare visibile sopra la barra ---
+{
+  const p = await open('immersive', 990, 900, initial({ snapshot: snap({ immersive: true }), mode: { phase: 'immersive', at: 0 } }));
+  await wait(p, 1500);
+  const q = { id: 'q1', kind: 'permesso', title: 'Claude chiede un permesso', body: "$d = [Environment]::GetFolderPath('Desktop'); $p = Join-Path $d 'prova.txt'", options: ['Consenti', 'Nega', 'Consenti sempre'] };
+  await emit(p, 'attention', { current: q, all: [q] });
+  await wait(p, 1200);
+  await shot(p, 'immersiva-domanda');
+  await p.context().close();
+}
+
 // --- Impostazioni ---
 {
   const p = await open('settings', 760, 1500, initial());

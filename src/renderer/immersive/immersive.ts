@@ -17,6 +17,8 @@ const cv = $<HTMLCanvasElement>('#core');
 const ctx = cv.getContext('2d')!;
 const ov = $('#ov');
 const under = $('#under');
+/** Altezza della barra delle applicazioni di Windows in basso (px). */
+let tbB = 0;
 const cap = $('#cap');
 const askEl = $('#ask');
 const orb = $<HTMLButtonElement>('#orb');
@@ -1387,6 +1389,7 @@ ov.addEventListener('click', (e) => {
 function taskbarInset(): void {
   const sc = screen as Screen & { availTop?: number; availLeft?: number };
   const b = Math.max(0, screen.height - (sc.availTop ?? 0) - screen.availHeight);
+  tbB = b;
   const r = Math.max(0, screen.width - (sc.availLeft ?? 0) - screen.availWidth);
   document.documentElement.style.setProperty('--tb-b', b + 'px');
   document.documentElement.style.setProperty('--tb-r', r + 'px');
@@ -1401,7 +1404,6 @@ $('#tFan').addEventListener('click', () => {
 });
 $('#tClose').addEventListener('click', () => hideDocs(false));
 $('#tClear').addEventListener('click', () => void api().closeArtifacts());
-$('#tNew').addEventListener('click', () => void api().newConversation());
 $('#tExit').addEventListener('click', () => void api().setImmersive(false));
 
 // ---------- transizione coreografata: gli occhi dell'isola diventano il nucleo ----------
@@ -1566,7 +1568,7 @@ function onMode(m: ModeEvent): void {
       immersive = true;
       ov.classList.add('on');
       document.body.classList.add('imm');
-      if (snap?.lastAnswer) lastShownAnswer = snap.lastAnswer;
+      if (snap?.caption) lastCaption = snap.caption.id;
     }
     if (m.phase === 'immersive' && !X.raf) {
       X.x = 1;
@@ -1843,7 +1845,9 @@ function loop(ts: number): void {
   const R = R0 * C.s;
   const uw = Math.min(dict.on ? 520 : 460, W - 16);
   under.style.width = uw + 'px';
-  under.style.transform = `translate(${clamp(C.x - uw / 2, 8, W - uw - 8)}px,${C.y + R0 * C.s * 0.95 + 8}px)`;
+  // resta sopra la barra delle applicazioni e la barra degli strumenti in basso
+  const uy = Math.min(C.y + R0 * C.s * 0.95 + 8, H - tbB - 72 - under.offsetHeight);
+  under.style.transform = `translate(${clamp(C.x - uw / 2, 8, W - uw - 8)}px,${Math.max(8, uy)}px)`;
   growGraph(dt, t);
   stepGraph(t, dt);
   stepThreads(t);
@@ -1903,7 +1907,7 @@ function resize(): void {
 
 // ---------- avvio ----------
 
-let lastShownAnswer = '';
+let lastCaption = 0;
 
 function applySettings(s: Settings): void {
   settings = s;
@@ -1918,7 +1922,7 @@ async function init(): Promise<void> {
   snap = d.snapshot;
   attentions = d.attention ? [d.attention] : [];
   applySettings(d.settings);
-  lastShownAnswer = snap.lastAnswer;
+  lastCaption = snap.caption?.id ?? 0;
   syncThreads(snap.threads);
   applyGraph(d.graph);
   syncCards(d.artifacts);
@@ -1928,9 +1932,9 @@ async function init(): Promise<void> {
     snap = s;
     syncThreads(s.threads);
     renderAttentions();
-    if (immersive && s.lastAnswer && s.lastAnswer !== lastShownAnswer && s.activity === 'attesa') {
-      lastShownAnswer = s.lastAnswer;
-      say(firstSentences(s.lastAnswer), 12000, true);
+    if (immersive && s.caption && s.caption.id !== lastCaption) {
+      lastCaption = s.caption.id;
+      say(firstSentences(s.caption.text), 8000, true);
     }
     if (immersive && s.activity === 'errore' && s.error) say(s.error, 6000);
   }) as never);

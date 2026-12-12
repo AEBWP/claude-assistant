@@ -106,12 +106,15 @@ const claude = new ClaudeSession({
       if (o === 'Apri') openArtifacts();
     }, 15000);
   },
-  onAnswer: (text, threads) => {
-    if (!text) return;
+  onAnswer: (text, threads, cardShown) => {
     if (store.snapshot.immersive) {
+      // o una scheda o un messaggio breve sotto il nucleo, mai entrambi
+      if (cardShown) return;
       if (text.length > 280) store.addArtifact(answerArtifact(text), true);
+      else store.patch({ caption: { id: ++captionSeq, text: text || 'Fatto!' } });
       return;
     }
+    if (!text) return;
     const multi = threads > 1;
     pushInfo(
       multi ? 'completato' : 'risposta',
@@ -128,6 +131,8 @@ const claude = new ClaudeSession({
     );
   },
 });
+
+let captionSeq = 0;
 
 function openArtifacts(): void {
   if (store.snapshot.immersive) broadcast(EVENTS.artifacts, { list: store.artifacts, show: true });
