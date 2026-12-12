@@ -1,8 +1,9 @@
 // Autodiagnosi: avvia l'app, controlla le parti native e la transizione
 // immersiva, scrive un rapporto JSON ed esce. Serve alla CI su Windows.
-import type { BrowserWindow } from 'electron';
+import { desktopCapturer, screen, type BrowserWindow } from 'electron';
 import { execFile } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import type { DesktopIntegration } from './platform/desktop';
 
 export interface SelfTestDeps {
@@ -28,6 +29,17 @@ function binaryVersion(exe: string | null): Promise<string> {
   });
 }
 
+/** Fotografa lo schermo principale (solo se ISOLA_SELFTEST_SHOTS è impostata). */
+async function shot(name: string): Promise<void> {
+  const dir = process.env.ISOLA_SELFTEST_SHOTS;
+  if (!dir) return;
+  const { width, height } = screen.getPrimaryDisplay().size;
+  const [src] = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width, height } });
+  if (!src) return;
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, name + '.png'), src.thumbnail.toPNG());
+}
+
 export async function runSelfTest(out: string, d: SelfTestDeps): Promise<void> {
   const errors: string[] = [];
   const watch = (w: BrowserWindow) => {
@@ -47,12 +59,17 @@ export async function runSelfTest(out: string, d: SelfTestDeps): Promise<void> {
     r.binary = d.binary();
     r.binaryVersion = await binaryVersion(d.binary());
     r.encryption = d.encryption();
+    await shot('1-standard').catch((e) => errors.push('foto: ' + String(e)));
     d.setImmersive(true);
-    await delay(d.enterMs() + 1000);
+    await delay(d.enterMs() * 0.45);
+    await shot('2-transizione').catch(() => undefined);
+    await delay(d.enterMs() * 0.55 + 2500);
+    await shot('3-immersiva').catch(() => undefined);
     r.immersiveVisible = d.immersiveVisible();
     r.minimizedOnEnter = d.minimizedCount();
     d.setImmersive(false);
     await delay(d.exitMs() + 1000);
+    await shot('4-dopo-uscita').catch(() => undefined);
     r.immersiveHiddenAfterExit = !d.immersiveVisible();
     r.restoredAfterExit = d.minimizedCount() === 0;
   } catch (e) {
@@ -60,6 +77,7 @@ export async function runSelfTest(out: string, d: SelfTestDeps): Promise<void> {
   }
   r.errors = errors;
   r.ok = errors.length === 0 && r.immersiveVisible === true && r.immersiveHiddenAfterExit === true && !!r.binary && !String(r.binaryVersion).startsWith('ERRORE') && (process.platform !== 'win32' || r.nativeDesktop === true);
+  mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(r, null, 2));
   d.quit();
 }

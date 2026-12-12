@@ -53,6 +53,7 @@ jobs:
         run: |
           $out = Join-Path $env:RUNNER_TEMP 'autodiagnosi.json'
           $env:ISOLA_SELFTEST = $out
+          $env:ISOLA_SELFTEST_SHOTS = Join-Path $env:RUNNER_TEMP 'foto'
           Start-Process notepad.exe -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 2
           $p = Start-Process -FilePath 'release/win-unpacked/Isola Claude.exe' -PassThru
@@ -66,4 +67,11 @@ jobs:
           name: Isola-Claude-Setup
           path: release/*.exe
           if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: Autodiagnosi-Windows
+          path: ${{ runner.temp }}/foto/*.png
+          if-no-files-found: ignore
           retention-days: 14
