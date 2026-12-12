@@ -62,6 +62,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "Isola Claude $TAG" --notes "Installer Windows per $TAG." --prerelease
+            notes="docs/rilasci/$TAG.md"
+            [ -f "$notes" ] || { echo "Installer Windows per $TAG." > "$RUNNER_TEMP/note.md"; notes="$RUNNER_TEMP/note.md"; }
+            pre=""
+            case "$TAG" in *-*) pre="--prerelease" ;; esac
+            gh release create "$TAG" --title "Isola Claude $TAG" --notes-file "$notes" $pre
           fi
           gh release upload "$TAG" release/*.exe release/SHA256SUMS.txt --clobber

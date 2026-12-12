@@ -44,7 +44,7 @@ electron-builder impacchetta `dist/` e le dipendenze; il binario di Claude Code 
 ## CI e rilascio
 
 - `.github/workflows/ci.yml`: a ogni push lint, tipi, test e build su Ubuntu, poi l'installer su Windows (scaricabile come artifact "Isola-Claude-Setup").
-- `.github/workflows/release.yml`: a ogni tag `v*` costruisce l'installer su Windows e lo allega alla release, insieme a `SHA256SUMS.txt`.
+- `.github/workflows/release.yml`: a ogni tag `v*` costruisce l'installer su Windows e lo allega alla release, insieme a `SHA256SUMS.txt`. Le note vengono da `docs/rilasci/<tag>.md`; i tag con un trattino (es. `v0.2.0-beta.1`) diventano pre-release.
 
 Per una nuova versione:
 
