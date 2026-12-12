@@ -157,6 +157,7 @@ function setPhase(phase: TransitionPhase): void {
   store.setMode({ phase, at: phaseStart });
 }
 
+let settingsMinimized = false;
 let immersiveInitialBounds: Electron.Rectangle | null = null;
 
 function setImmersive(on: boolean): void {
@@ -168,6 +169,11 @@ function setImmersive(on: boolean): void {
   if (phaseTimer) clearTimeout(phaseTimer);
   if (on) {
     minimized = minimized.length ? minimized : desktop.minimizeOthers();
+    // anche le impostazioni si tolgono di mezzo, per non coprire il nucleo
+    if (settingsWin && !settingsWin.isDestroyed() && settingsWin.isVisible() && !settingsWin.isMinimized()) {
+      settingsWin.minimize();
+      settingsMinimized = true;
+    }
     if (settings.immersiveLayer === 'sfondo-desktop' && desktop.attachToWallpaper(immersive)) immersive.showInactive();
     else {
       immersive.show();
@@ -189,6 +195,8 @@ function setImmersive(on: boolean): void {
       immersive?.hide();
       desktop.restore(minimized);
       minimized = [];
+      if (settingsMinimized && settingsWin && !settingsWin.isDestroyed()) settingsWin.restore();
+      settingsMinimized = false;
     }, from * transitionMs('exiting'));
   }
 }
