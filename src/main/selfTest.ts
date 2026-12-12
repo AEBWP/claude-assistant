@@ -81,7 +81,11 @@ export async function runSelfTest(out: string, d: SelfTestDeps): Promise<void> {
       r.immersiveCoversScreen = near(ib.x, pb.x) && near(ib.y, pb.y) && near(ib.width, pb.width) && near(ib.height, pb.height);
       r.displays = screen.getAllDisplays().map((x) => ({ bounds: x.bounds, scale: x.scaleFactor }));
       r.immersiveVisibility = await iw.webContents.executeJavaScript('document.visibilityState').catch((e: unknown) => String(e));
+      r.immersiveRenderer = await iw.webContents.executeJavaScript('window.__isolaDiag && window.__isolaDiag()').catch((e: unknown) => String(e));
+      await delay(1000);
+      r.immersiveRenderer2 = await iw.webContents.executeJavaScript('window.__isolaDiag && window.__isolaDiag()').catch((e: unknown) => String(e));
       const img = await iw.webContents.capturePage();
+      if (process.env.ISOLA_SELFTEST_SHOTS) writeFileSync(join(process.env.ISOLA_SELFTEST_SHOTS!, '3c-pagina.png'), img.toPNG());
       const bmp = img.toBitmap();
       let painted = 0;
       for (let i = 3; i < bmp.length; i += 4 * 16) if (bmp[i] > 0) painted++;

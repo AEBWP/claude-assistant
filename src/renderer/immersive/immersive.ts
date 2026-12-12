@@ -1649,7 +1649,9 @@ function drawCore(t: number, dt: number, R: number): void {
 
 // ---------- ciclo principale ----------
 
+let frames = 0;
 function loop(ts: number): void {
+  frames++;
   const dt = Math.min(0.05, (ts - last) / 1000 || 0.016);
   const t = ts / 1000;
   last = ts;
@@ -1784,5 +1786,8 @@ async function init(): Promise<void> {
   }) as never);
   api().on('toast', ((p: { text: string }) => toast(p.text)) as never);
 }
+
+// Stato interno letto dall'autodiagnosi.
+(window as unknown as { __isolaDiag: () => unknown }).__isolaDiag = () => ({ immersive, x: X.x, running, frames, W, H, canvas: [cv.width, cv.height], ovOn: ov.classList.contains('on'), reduced: theme?.reduced, bloom: P.bloom, hud: P.hud });
 
 void init();
