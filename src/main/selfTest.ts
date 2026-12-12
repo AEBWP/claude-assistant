@@ -72,6 +72,8 @@ export async function runSelfTest(out: string, d: SelfTestDeps): Promise<void> {
     r.immersiveAboveDesktop = iw ? d.desktop.isAboveDesktop(iw) : null;
     if (iw) {
       r.immersiveDebug = d.desktop.debugInfo?.(iw);
+      r.immersiveBounds = iw.getBounds();
+      r.displays = screen.getAllDisplays().map((x) => ({ bounds: x.bounds, scale: x.scaleFactor }));
       r.immersiveVisibility = await iw.webContents.executeJavaScript('document.visibilityState').catch((e: unknown) => String(e));
       const img = await iw.webContents.capturePage();
       const bmp = img.toBitmap();

@@ -21,7 +21,8 @@ const FindWindowW = user32.func('intptr_t __stdcall FindWindowW(const char16_t *
 const FindWindowExW = user32.func('intptr_t __stdcall FindWindowExW(intptr_t parent, intptr_t after, const char16_t *cls, const char16_t *name)');
 const SendMessageTimeoutW = user32.func('intptr_t __stdcall SendMessageTimeoutW(intptr_t hwnd, uint32_t msg, uintptr_t w, intptr_t l, uint32_t flags, uint32_t timeout, _Out_ uintptr_t *result)');
 const SetParent = user32.func('intptr_t __stdcall SetParent(intptr_t child, intptr_t parent)');
-const GetWindowRect = user32.func('bool __stdcall GetWindowRect(intptr_t hwnd, _Out_ int32_t *rect)');
+koffi.struct('RECT', { left: 'int32_t', top: 'int32_t', right: 'int32_t', bottom: 'int32_t' });
+const GetWindowRect = user32.func('bool __stdcall GetWindowRect(intptr_t hwnd, _Out_ RECT *rect)');
 const DwmGetWindowAttribute = dwmapi.func('int32_t __stdcall DwmGetWindowAttribute(intptr_t hwnd, uint32_t attr, _Out_ void *pv, uint32_t cb)');
 const MoveToAddr = kernel32.func('void __stdcall RtlMoveMemory(uintptr_t dst, const void *src, uintptr_t len)');
 const MoveFromAddr = kernel32.func('void __stdcall RtlMoveMemory(_Out_ void *dst, uintptr_t src, uintptr_t len)');
@@ -137,7 +138,7 @@ export class Win32Desktop implements DesktopIntegration {
 
   debugInfo(win: BrowserWindow): Record<string, unknown> {
     const self = hwndOf(win);
-    const rect = [0, 0, 0, 0];
+    const rect = { left: 0, top: 0, right: 0, bottom: 0 };
     GetWindowRect(self, rect);
     const order: string[] = [];
     for (const h of enumWindows()) {
