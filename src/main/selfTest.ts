@@ -89,7 +89,7 @@ export async function runSelfTest(out: string, d: SelfTestDeps): Promise<void> {
     }
     if (iw && process.env.ISOLA_SELFTEST_SHOTS) {
       // prova: la stessa finestra portata in cima, per distinguere ordine Z e disegno
-      iw.unhookWindowMessage(0x46);
+      iw.unhookWindowMessage(0x47);
       iw.moveTop();
       await delay(600);
       await shot('3b-in-cima').catch(() => undefined);

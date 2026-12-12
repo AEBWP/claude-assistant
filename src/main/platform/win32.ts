@@ -4,7 +4,6 @@ import koffi from 'koffi';
 import type { DesktopIntegration } from './desktop';
 
 const user32 = koffi.load('user32.dll');
-const kernel32 = koffi.load('kernel32.dll');
 const dwmapi = koffi.load('dwmapi.dll');
 
 const EnumWindowsProc = koffi.proto('bool __stdcall EnumWindowsProc(intptr_t hwnd, intptr_t lParam)');
@@ -24,8 +23,6 @@ const SetParent = user32.func('intptr_t __stdcall SetParent(intptr_t child, intp
 koffi.struct('RECT', { left: 'int32_t', top: 'int32_t', right: 'int32_t', bottom: 'int32_t' });
 const GetWindowRect = user32.func('bool __stdcall GetWindowRect(intptr_t hwnd, _Out_ RECT *rect)');
 const DwmGetWindowAttribute = dwmapi.func('int32_t __stdcall DwmGetWindowAttribute(intptr_t hwnd, uint32_t attr, _Out_ void *pv, uint32_t cb)');
-const MoveToAddr = kernel32.func('void __stdcall RtlMoveMemory(uintptr_t dst, const void *src, uintptr_t len)');
-const MoveFromAddr = kernel32.func('void __stdcall RtlMoveMemory(_Out_ void *dst, uintptr_t src, uintptr_t len)');
 
 const GW_OWNER = 4;
 const GWL_EXSTYLE = -20;
@@ -37,9 +34,8 @@ const SW_RESTORE = 9;
 const HWND_BOTTOM = 1;
 const SWP_NOSIZE = 0x1;
 const SWP_NOMOVE = 0x2;
-const SWP_NOZORDER = 0x4;
 const SWP_NOACTIVATE = 0x10;
-const WM_WINDOWPOSCHANGING = 0x46;
+const WM_WINDOWPOSCHANGED = 0x47;
 const SKIP_CLASSES = new Set(['Progman', 'WorkerW', 'Shell_TrayWnd', 'Shell_SecondaryTrayWnd', 'Windows.UI.Core.CoreWindow', 'NotifyIconOverflowWindow', 'TopLevelWindowForOverflowXamlIsland']);
 
 const hwndOf = (win: BrowserWindow): bigint => {
@@ -93,6 +89,21 @@ function backmostAnchor(self: bigint): bigint {
     prev = h;
   }
   return BigInt(HWND_BOTTOM);
+}
+
+/** true se tra la finestra e il desktop ci sono solo finestre invisibili. */
+function isJustAboveDesktop(self: bigint): boolean {
+  let seen = false;
+  for (const h of enumWindows()) {
+    if (h === self) {
+      seen = true;
+      continue;
+    }
+    if (!seen) continue;
+    if (isDesktopWindow(h)) return true;
+    if (IsWindowVisible(h)) return false;
+  }
+  return false;
 }
 
 /** true se la finestra è sopra il desktop nell'ordine Z (per l'autodiagnosi). */
@@ -165,27 +176,25 @@ export class Win32Desktop implements DesktopIntegration {
   }
 
   keepAtBottom(win: BrowserWindow): void {
-    // Ogni cambio di posizione nell'ordine delle finestre viene forzato in fondo.
+    // Dopo ogni cambio di posizione nell'ordine Z (ad esempio quando la finestra
+    // riceve il fuoco e Windows la porta in cima) la si rimette subito sopra il
+    // desktop. Non si modifica la struttura WINDOWPOS in arrivo: scrivere nella
+    // memoria del messaggio è fragile e su alcuni sistemi spostava la finestra.
     const self = hwndOf(win);
-    win.hookWindowMessage(WM_WINDOWPOSCHANGING, (_w, lParam) => {
-      try {
-        const addr = lParam.length >= 8 ? lParam.readBigUInt64LE(0) : BigInt(lParam.readUInt32LE(0));
-        if (!addr) return;
-        const ptr = process.arch === 'x64' || process.arch === 'arm64' ? 8 : 4;
-        const flagsOff = BigInt(ptr * 2 + 16);
-        const fb = Buffer.alloc(4);
-        MoveFromAddr(fb, addr + flagsOff, 4n);
-        const flags = fb.readUInt32LE(0);
-        if (flags & SWP_NOZORDER) return;
-        const anchor = backmostAnchor(self);
-        const hb = Buffer.alloc(ptr);
-        if (ptr === 8) hb.writeBigUInt64LE(anchor);
-        else hb.writeUInt32LE(Number(anchor));
-        MoveToAddr(addr + BigInt(ptr), hb, BigInt(ptr));
-      } catch {
-        // in caso di problemi la finestra resta dov'è
-      }
-    });
+    let pending = false;
+    const fix = () => {
+      pending = false;
+      if (win.isDestroyed() || !win.isVisible() || isJustAboveDesktop(self)) return;
+      SetWindowPos(self, backmostAnchor(self), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    };
+    const schedule = () => {
+      if (pending) return;
+      pending = true;
+      setTimeout(fix, 0);
+    };
+    win.hookWindowMessage(WM_WINDOWPOSCHANGED, schedule);
+    win.on('focus', schedule);
+    win.on('show', schedule);
     this.sendToBottom(win);
   }
 

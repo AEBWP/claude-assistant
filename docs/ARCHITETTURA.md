@@ -72,7 +72,9 @@ Le due finestre sono separate, quindi la transizione è coreografata:
 
 Su Windows (`platform/win32.ts`, con `koffi`):
 - all'entrata le finestre visibili vengono ridotte a icona senza rubare il focus, e all'uscita ripristinate nell'ordine inverso;
-- la finestra immersiva intercetta `WM_WINDOWPOSCHANGING` e si inserisce **subito sopra la finestra più in fondo** (non `HWND_BOTTOM`, che la nasconderebbe sotto il desktop): così le nuove finestre si aprono sopra di lei;
+- la finestra immersiva si inserisce **subito sopra la finestra del desktop** (Progman o il WorkerW con le icone), non con `HWND_BOTTOM` che la nasconderebbe sotto il desktop; dopo ogni cambio dell'ordine Z (`WM_WINDOWPOSCHANGED`, fuoco) torna lì: così le nuove finestre si aprono sopra di lei;
+- resta sempre grande quanto il monitor principale (Windows tende a ridurla all'area di lavoro);
+- Chromium non deve considerarla "coperta" (`CalculateNativeWinOcclusion` disattivato), altrimenti smette di disegnarla;
 - in alternativa (impostazione "Sfondo del desktop", sperimentale) si aggancia al `WorkerW` dello sfondo: solo visiva, non cliccabile.
 
 ## Artefatti
