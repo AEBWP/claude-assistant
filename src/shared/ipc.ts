@@ -35,7 +35,19 @@ export const CALLS = {
   openSettings: 'isola:open-settings',
   closeArtifacts: 'isola:close-artifacts',
   quit: 'isola:quit',
+  checkUpdate: 'isola:check-update',
+  installUpdate: 'isola:install-update',
+  setGithubToken: 'isola:set-github-token',
+  clearGithubToken: 'isola:clear-github-token',
 } as const;
+
+export interface UpdateInfo {
+  current: string;
+  latest: string | null;
+  available: boolean;
+  url: string | null;
+  error: string | null;
+}
 
 export interface InitialData {
   snapshot: AppSnapshot;
@@ -53,6 +65,7 @@ export interface AuthStatus {
   encryptionAvailable: boolean;
   binaryFound: boolean;
   lastError: string | null;
+  hasGithubToken: boolean;
 }
 
 export interface ArtifactsEvent {
@@ -87,5 +100,10 @@ export interface IsolaApi {
   openSettings(): Promise<void>;
   closeArtifacts(): Promise<void>;
   quit(): Promise<void>;
+  checkUpdate(): Promise<UpdateInfo>;
+  /** Restituisce un messaggio d'errore, oppure null se l'installer è partito (l'app si chiude). */
+  installUpdate(): Promise<string | null>;
+  setGithubToken(token: string): Promise<AuthStatus>;
+  clearGithubToken(): Promise<AuthStatus>;
   on<K extends keyof typeof EVENTS>(event: K, cb: (payload: never) => void): () => void;
 }

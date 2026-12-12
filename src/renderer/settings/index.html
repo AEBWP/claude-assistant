@@ -89,6 +89,20 @@
     <label class="check"><input type="checkbox" id="startup"> Avvia con Windows</label>
   </section>
 
+  <section>
+    <h2>Aggiornamenti</h2>
+    <div class="status" id="upd">Versione installata: <span id="updCur"></span></div>
+    <div class="row">
+      <button type="button" id="update">Aggiorna</button>
+    </div>
+    <p class="help">Controlla l'ultima versione su GitHub, verifica l'impronta SHA-256, la installa e riapre l'app. Il repository è privato: serve un token GitHub in sola lettura (fine-grained, permesso "Contents: Read-only" su AEBWP/claude-assistant), oppure il GitHub CLI con l'accesso fatto. Il token è cifrato come la chiave API.</p>
+    <div class="row">
+      <input id="ghToken" type="password" autocomplete="off" spellcheck="false" placeholder="Token GitHub (github_pat_…)" aria-label="Token GitHub">
+      <button type="button" id="saveToken">Salva token</button>
+      <button type="button" id="clearToken" class="ghost">Rimuovi token</button>
+    </div>
+  </section>
+
   <section class="danger">
     <div class="row">
       <button type="button" id="newConv" class="ghost">Nuova conversazione</button>

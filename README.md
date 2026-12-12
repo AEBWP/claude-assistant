@@ -56,6 +56,8 @@ Così appare su un vero Windows (foto scattata dall'autodiagnosi nella CI, con e
    - **Permessi**: scegli il livello (vedi sotto) e la cartella di lavoro.
 4. Il modello di riconoscimento vocale (circa 80 MB) si scarica al primo utilizzo della voce; poi tutto resta sul PC.
 
+**Aggiornamenti**: in *Impostazioni → Aggiornamenti* il pulsante **Aggiorna** scarica l'ultima release, ne verifica l'impronta SHA-256, la installa in silenzio e riapre l'app. Finché il repository è privato serve un token GitHub in sola lettura (fine-grained, "Contents: Read-only") salvato lì, oppure il GitHub CLI con l'accesso fatto.
+
 L'icona nell'area di notifica ha il menu con Modalità immersiva, Nuova conversazione, Interrompi, Impostazioni, Registro azioni ed **Esci**.
 
 ## Permessi e sicurezza

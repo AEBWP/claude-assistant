@@ -42,6 +42,9 @@ function renderAuth(a: AuthStatus): void {
   $('auth').innerHTML = lines.join('<br>');
   ($('saveKey') as HTMLButtonElement).disabled = !a.encryptionAvailable;
   ($('clearKey') as HTMLButtonElement).disabled = !a.hasApiKey;
+  ($('saveToken') as HTMLButtonElement).disabled = !a.encryptionAvailable;
+  ($('clearToken') as HTMLButtonElement).disabled = !a.hasGithubToken;
+  ($('ghToken') as HTMLInputElement).placeholder = a.hasGithubToken ? 'Token GitHub salvato (cifrato)' : 'Token GitHub (github_pat_…)';
 }
 
 function render(): void {
@@ -101,6 +104,32 @@ function hotkeyField(id: string, key: 'hotkeyVoice' | 'hotkeyImmersive'): void {
   el.addEventListener('blur', () => (el.value = settings[key]));
 }
 
+function setUpdateStatus(cls: 'ok' | 'warn' | 'err' | '', text: string): void {
+  const el = $('upd');
+  el.textContent = '';
+  const span = document.createElement('span');
+  if (cls) span.className = cls;
+  span.textContent = text;
+  el.appendChild(span);
+}
+
+async function runUpdate(): Promise<void> {
+  const btn = $('update') as HTMLButtonElement;
+  btn.disabled = true;
+  try {
+    setUpdateStatus('', 'Controllo l\'ultima versione…');
+    const info = await api().checkUpdate();
+    if (info.error) return setUpdateStatus('err', info.error);
+    if (!info.available) return setUpdateStatus('ok', `Hai già l'ultima versione (v${info.current})`);
+    setUpdateStatus('warn', `Scarico e verifico la v${info.latest}… l'app si chiuderà e si riaprirà da sola`);
+    const err = await api().installUpdate();
+    if (err) setUpdateStatus('err', err);
+    else setUpdateStatus('ok', `Installo la v${info.latest}…`);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 async function init(): Promise<void> {
   const d = await api().initial();
   settings = d.settings;
@@ -147,6 +176,24 @@ async function init(): Promise<void> {
   $('clearKey').addEventListener('click', async () => {
     renderAuth(await api().clearApiKey());
     flash('Chiave rimossa');
+  });
+  $('updCur').textContent = 'v' + d.version;
+  $('update').addEventListener('click', () => void runUpdate());
+  $('saveToken').addEventListener('click', async () => {
+    const inp = $('ghToken') as HTMLInputElement;
+    const v = inp.value.trim();
+    if (!v) return;
+    inp.value = '';
+    try {
+      renderAuth(await api().setGithubToken(v));
+      flash('Token salvato');
+    } catch (e) {
+      setUpdateStatus('err', e instanceof Error ? e.message : String(e));
+    }
+  });
+  $('clearToken').addEventListener('click', async () => {
+    renderAuth(await api().clearGithubToken());
+    flash('Token rimosso');
   });
   $('log').addEventListener('click', () => void api().openLog());
   $('newConv').addEventListener('click', async () => {

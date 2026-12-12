@@ -27,6 +27,10 @@ const api: IsolaApi = {
   openSettings: call(CALLS.openSettings) as IsolaApi['openSettings'],
   closeArtifacts: call(CALLS.closeArtifacts) as IsolaApi['closeArtifacts'],
   quit: call(CALLS.quit) as IsolaApi['quit'],
+  checkUpdate: call(CALLS.checkUpdate) as IsolaApi['checkUpdate'],
+  installUpdate: call(CALLS.installUpdate) as IsolaApi['installUpdate'],
+  setGithubToken: call(CALLS.setGithubToken) as IsolaApi['setGithubToken'],
+  clearGithubToken: call(CALLS.clearGithubToken) as IsolaApi['clearGithubToken'],
   on(event, cb) {
     const ch = EVENTS[event];
     if (!ch) throw new Error('Evento non consentito');

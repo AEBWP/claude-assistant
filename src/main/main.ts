@@ -15,6 +15,7 @@ import { runSelfTest } from './selfTest';
 import { APP_ORIGIN, handleAppProtocol, handleArtifactProtocol, registerSchemes } from './protocols';
 import { deleteApiKey, encryptionAvailable, hasApiKey, loadSettings, settingsExist, readApiKey, sanitizeSettings, saveSettings, storeApiKey } from './settings';
 import { AppStore } from './store';
+import { checkUpdate, deleteGithubToken, hasGithubToken, installUpdate, storeGithubToken } from './updater';
 import { createImmersive, createIsland, createSettings, islandBounds } from './windows';
 
 const ENTER_MS = 1150;
@@ -293,7 +294,7 @@ function quit(): void {
 }
 
 function authStatus(): AuthStatus {
-  return { hasApiKey: hasApiKey(), encryptionAvailable: encryptionAvailable(), binaryFound: !!claudeBinaryPath(), lastError: claude.lastError };
+  return { hasApiKey: hasApiKey(), encryptionAvailable: encryptionAvailable(), binaryFound: !!claudeBinaryPath(), lastError: claude.lastError, hasGithubToken: hasGithubToken() };
 }
 
 /** Apre Claude Code in una console per fare l'accesso con /login. */
@@ -381,6 +382,16 @@ function setupIpc(): void {
   handle(CALLS.openSettings, () => openSettings());
   handle(CALLS.closeArtifacts, () => store.clearArtifacts());
   handle(CALLS.quit, () => quit());
+  handle(CALLS.checkUpdate, () => checkUpdate());
+  handle(CALLS.installUpdate, () => installUpdate(quit));
+  handle(CALLS.setGithubToken, (token: string) => {
+    storeGithubToken(String(token ?? '').slice(0, 500));
+    return authStatus();
+  });
+  handle(CALLS.clearGithubToken, () => {
+    deleteGithubToken();
+    return authStatus();
+  });
   ipcMain.on(CALLS.islandMouse, (e, inside: boolean) => {
     if (!fromApp(e) || !island || e.sender !== island.webContents) return;
     island.setIgnoreMouseEvents(!inside, { forward: true });
