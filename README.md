@@ -52,7 +52,7 @@ Così appare su un vero Windows (foto scattata dall'autodiagnosi nella CI, con e
 1. Scarica `Isola-Claude-Setup-<versione>.exe` dalla pagina [Releases](https://github.com/AEBWP/claude-assistant/releases).
 2. L'installer non è firmato digitalmente, quindi Windows SmartScreen mostrerà un avviso: *Ulteriori informazioni → Esegui comunque*. Puoi confrontare l'impronta SHA-256 con il file `SHA256SUMS.txt` della release.
 3. Al primo avvio si aprono le **Impostazioni**:
-   - **Accesso**: se sul PC hai già fatto il login a Claude Code, non serve altro. Altrimenti usa *Accedi con Claude Code…* (si apre una console per il login con il tuo abbonamento) oppure incolla una chiave API.
+   - **Accesso**: se sul PC hai già fatto il login a Claude Code, non serve altro. L'app legge anche le impostazioni globali di Claude Code (`~/.claude/settings.json`, quindi `env`, `apiKeyHelper` e plugin) e le variabili del plugin di VS Code (`claudeCode.environmentVariables`), come le installazioni di lavoro con una chiave aziendale. Altrimenti usa *Accedi con Claude Code…* (si apre una console per il login con il tuo abbonamento) oppure incolla una chiave API.
    - **Permessi**: scegli il livello (vedi sotto) e la cartella di lavoro.
 4. Il modello di riconoscimento vocale (circa 80 MB) si scarica al primo utilizzo della voce; poi tutto resta sul PC.
 

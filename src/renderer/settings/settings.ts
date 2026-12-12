@@ -52,6 +52,8 @@ function render(): void {
   ($('startup') as HTMLInputElement).checked = settings.launchAtStartup;
   ($('dir') as HTMLInputElement).value = settings.workingDir;
   ($('model') as HTMLSelectElement).value = settings.model;
+  const ini = $('initiative') as HTMLInputElement;
+  if (document.activeElement !== ini) ini.value = settings.initiative;
   ($('layer') as HTMLSelectElement).value = settings.immersiveLayer;
   ($('whisper') as HTMLSelectElement).value = settings.whisperModel;
   ($('lang') as HTMLSelectElement).value = settings.voiceLanguage;
@@ -121,6 +123,7 @@ async function init(): Promise<void> {
   $('reduced').addEventListener('change', (e) => void save({ reducedEffects: (e.target as HTMLInputElement).checked }));
   $('startup').addEventListener('change', (e) => void save({ launchAtStartup: (e.target as HTMLInputElement).checked }));
   $('model').addEventListener('change', (e) => void save({ model: (e.target as HTMLSelectElement).value }));
+  $('initiative').addEventListener('change', (e) => void save({ initiative: (e.target as HTMLInputElement).value }));
   $('layer').addEventListener('change', (e) => void save({ immersiveLayer: (e.target as HTMLSelectElement).value as Settings['immersiveLayer'] }));
   $('whisper').addEventListener('change', (e) => void save({ whisperModel: (e.target as HTMLSelectElement).value as Settings['whisperModel'] }));
   $('lang').addEventListener('change', (e) => void save({ voiceLanguage: (e.target as HTMLSelectElement).value }));

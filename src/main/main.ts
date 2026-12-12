@@ -353,7 +353,7 @@ function setupIpc(): void {
     saveSettings(settings);
     applyLoginItem();
     if (prev.hotkeyVoice !== settings.hotkeyVoice || prev.hotkeyImmersive !== settings.hotkeyImmersive) registerShortcuts();
-    if (prev.workingDir !== settings.workingDir || prev.model !== settings.model) claude.reset();
+    if (prev.workingDir !== settings.workingDir || prev.model !== settings.model || prev.initiative !== settings.initiative) claude.reset();
     store.settingsChanged(settings);
     return settings;
   });
