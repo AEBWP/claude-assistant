@@ -101,6 +101,14 @@ const islandClip = { x: 0, y: 0, width: 540, height: 230 };
   await shot(p, 'isola-risposta', islandClip);
   await emit(p, 'attention', { current: null, all: [] });
   await wait(p, 600);
+  // modalità standard: un clic apre la scrittura manuale
+  await p.click('.peyes');
+  await wait(p, 700);
+  await p.keyboard.type('Riassumi le mail di oggi');
+  await wait(p, 300);
+  await shot(p, 'isola-scrittura', islandClip);
+  await p.click('.pcan');
+  await wait(p, 500);
   await emit(p, 'voiceToggle', {});
   await wait(p, 1200);
   await p.evaluate(() => {

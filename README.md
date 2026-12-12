@@ -24,9 +24,9 @@ Una piccola "tacca" nera attaccata al bordo superiore dello schermo, in stile Ap
 ![Dettatura](docs/img/isola-dettatura.png)
 
 **Comandi:**
-- **Clic** sull'isola: inizia ad ascoltare; un altro clic invia.
+- **Clic** sull'isola: si apre la casella per scrivere a Claude. **Invio** invia. Il pulsante 🎤 accende la dettatura (il testo dettato si aggiunge a quello scritto).
 - **Doppio clic**: modalità immersiva.
-- **Ctrl+Spazio** (da qualsiasi programma): parla / invia.
+- **Ctrl+Spazio** (da qualsiasi programma): detta / invia.
 - **Ctrl+Alt+I**: entra o esci dalla modalità immersiva.
 - Durante la dettatura puoi correggere il testo con la tastiera: la dettatura si mette in pausa e riprende dal cursore quando clicchi sugli occhi. **Invio** invia, **Maiusc+Invio** va a capo, **Esc** annulla.
 
@@ -54,7 +54,7 @@ Così appare su un vero Windows (foto scattata dall'autodiagnosi nella CI, con e
 3. Al primo avvio si aprono le **Impostazioni**:
    - **Accesso**: se sul PC hai già fatto il login a Claude Code, non serve altro. L'app legge anche le impostazioni globali di Claude Code (`~/.claude/settings.json`, quindi `env`, `apiKeyHelper` e plugin) e le variabili del plugin di VS Code (`claudeCode.environmentVariables`), come le installazioni di lavoro con una chiave aziendale. Altrimenti usa *Accedi con Claude Code…* (si apre una console per il login con il tuo abbonamento) oppure incolla una chiave API.
    - **Permessi**: scegli il livello (vedi sotto) e la cartella di lavoro.
-4. Il modello di riconoscimento vocale (circa 80 MB) si scarica al primo utilizzo della voce; poi tutto resta sul PC.
+4. Il modello di riconoscimento vocale (circa 80 MB) si scarica al primo utilizzo della voce; poi tutto resta sul PC. Se la scheda video lo permette la trascrizione usa WebGPU, molto più veloce della CPU.
 
 **Aggiornamenti**: in *Impostazioni → Aggiornamenti* il pulsante **Aggiorna** scarica l'ultima release, ne verifica l'impronta SHA-256, la installa in silenzio e riapre l'app. Finché il repository è privato serve un token GitHub in sola lettura (fine-grained, "Contents: Read-only") salvato lì, oppure il GitHub CLI con l'accesso fatto.
 

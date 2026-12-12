@@ -1237,6 +1237,17 @@ ov.addEventListener('click', (e) => {
   updateHi();
 });
 
+/** La finestra copre tutto il monitor: i pulsanti vanno tenuti sopra la barra delle applicazioni. */
+function taskbarInset(): void {
+  const sc = screen as Screen & { availTop?: number; availLeft?: number };
+  const b = Math.max(0, screen.height - (sc.availTop ?? 0) - screen.availHeight);
+  const r = Math.max(0, screen.width - (sc.availLeft ?? 0) - screen.availWidth);
+  document.documentElement.style.setProperty('--tb-b', b + 'px');
+  document.documentElement.style.setProperty('--tb-r', r + 'px');
+}
+taskbarInset();
+addEventListener('resize', taskbarInset);
+
 $('#tFan').addEventListener('click', () => {
   fan = !fan;
   $('#tFan').textContent = fan ? 'Pila' : 'Ventaglio';

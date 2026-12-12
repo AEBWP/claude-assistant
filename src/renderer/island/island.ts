@@ -167,7 +167,7 @@ function sizeTa(): void {
   ptx.style.height = h + 'px';
   if (!dict.paused && ptx !== document.activeElement) ptx.scrollTop = ptx.scrollHeight;
   ptx.classList.toggle('fade', sh > max && ptx.scrollTop > 2);
-  const extra = dict.paused || pill.classList.contains('stat') ? 16 : 0;
+  const extra = (dict.paused && dict.mic) || pill.classList.contains('stat') ? 16 : 0;
   pill.style.setProperty('--rh', 40 + h + 12 + extra + 'px');
 }
 
@@ -175,16 +175,40 @@ async function startVoice(): Promise<void> {
   if (dict.on) return;
   wake();
   E.popT = now();
-  pill.classList.remove('paused', 'stat');
+  pill.classList.remove('paused', 'stat', 'typing');
   pill.classList.add('rec');
   sizeTa();
   await dict.start();
 }
 
+/** Modalità standard: si scrive a mano; il microfono si accende con il suo pulsante. */
+function startTyping(): void {
+  if (dict.on) {
+    ptx.focus();
+    return;
+  }
+  wake();
+  E.popT = now();
+  pill.classList.remove('paused', 'stat');
+  pill.classList.add('rec', 'typing');
+  dict.startTyping();
+  sizeTa();
+  ptx.focus();
+}
+
+async function micToggle(): Promise<void> {
+  if (!dict.on) return void startVoice();
+  if (!dict.mic) {
+    pill.classList.remove('typing');
+    await dict.startMic();
+  } else if (dict.paused) dict.resume();
+  else dict.pause();
+}
+
 function cancelVoice(): void {
   if (!dict.on) return;
   dict.cancel();
-  pill.classList.remove('rec', 'paused', 'stat');
+  pill.classList.remove('rec', 'paused', 'stat', 'typing');
   ptx.blur();
 }
 
@@ -224,7 +248,7 @@ async function sendVoice(): Promise<void> {
   }
   const er = eyeBtn.getBoundingClientRect();
   fly(ptx, txt, [er.left + er.width / 2, er.top + er.height / 2]);
-  pill.classList.remove('rec', 'paused', 'stat');
+  pill.classList.remove('rec', 'paused', 'stat', 'typing');
   ptx.blur();
   ptx.value = '';
   setTimeout(() => toast('Inviato · Claude ci lavora'), 600);
@@ -232,7 +256,7 @@ async function sendVoice(): Promise<void> {
   await api().sendPrompt(txt);
 }
 
-const toggleVoice = () => (dict.on ? (dict.paused ? dict.resume() : void sendVoice()) : void startVoice());
+const toggleVoice = () => (dict.on ? (!dict.mic ? void micToggle() : dict.paused ? dict.resume() : void sendVoice()) : void startVoice());
 
 ptx.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
@@ -246,6 +270,10 @@ ptx.addEventListener('keydown', (e) => {
 $('.psend').addEventListener('click', (e) => {
   e.stopPropagation();
   void sendVoice();
+});
+$('.pmic').addEventListener('click', (e) => {
+  e.stopPropagation();
+  void micToggle();
 });
 $('.pcan').addEventListener('click', (e) => {
   e.stopPropagation();
@@ -694,16 +722,17 @@ pill.addEventListener('pointerleave', () => {
   ist.hov = now() + 0.7;
   api().islandMouse(false);
 });
-const busyTarget = (e: Event) => !!(e.target as HTMLElement).closest('.psend,.pcan,.ptx,.pbb');
+const busyTarget = (e: Event) => !!(e.target as HTMLElement).closest('.psend,.pcan,.pmic,.ptx,.pbb');
 pill.addEventListener('click', (e) => {
   if (X.x > 0 || busyTarget(e)) return;
   if (attention && !snap.immersive) return;
   clearTimeout(clickT);
   clickT = window.setTimeout(() => {
     if (dict.on) {
-      if (dict.paused) dict.resume();
+      if (!dict.mic) ptx.focus();
+      else if (dict.paused) dict.resume();
       else void sendVoice();
-    } else void startVoice();
+    } else startTyping();
   }, 250);
 });
 pill.addEventListener('dblclick', (e) => {

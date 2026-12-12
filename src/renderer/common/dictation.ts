@@ -47,13 +47,38 @@ export class Dictation {
     this.hooks.onChange();
   }
 
+  /** true se il microfono è stato acceso in questa composizione. */
+  get mic(): boolean {
+    return this.voice != null;
+  }
+
+  /** Apre la casella per scrivere a mano, senza microfono. */
+  startTyping(): void {
+    if (this.on) return;
+    this.on = true;
+    this.paused = true;
+    this.pausedAt = performance.now() / 1000;
+    this.tr = emptyTranscript();
+    this.ta.value = '';
+    this.hooks.onStatus('');
+    this.hooks.onPause(true);
+  }
+
   async start(): Promise<void> {
     if (this.on) return;
     this.on = true;
-    this.paused = false;
-    this.startedAt = performance.now() / 1000;
     this.tr = emptyTranscript();
     this.ta.value = '';
+    await this.startMic();
+  }
+
+  /** Accende il microfono: il testo dettato si aggiunge a quello già scritto. */
+  async startMic(): Promise<void> {
+    if (!this.on || this.voice) return;
+    this.tr = userEdit(this.tr, this.ta.value, this.ta.value.length);
+    this.paused = false;
+    this.startedAt = performance.now() / 1000;
+    this.ta.blur();
     this.hooks.onPause(false);
     this.hooks.onStatus('');
     const o = this.opts();
@@ -91,6 +116,10 @@ export class Dictation {
 
   resume(): void {
     if (!this.on || !this.paused) return;
+    if (!this.voice) {
+      void this.startMic();
+      return;
+    }
     this.tr = userEdit(this.tr, this.ta.value, document.activeElement === this.ta ? this.ta.selectionStart : this.ta.value.length);
     this.paused = false;
     this.startedAt += performance.now() / 1000 - this.pausedAt;

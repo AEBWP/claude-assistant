@@ -64,8 +64,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #pill.rec,#pill.sent{width:min(480px,94vw);max-width:480px;height:66px;border-radius:0 0 26px 26px}
 #pill.sent{height:58px;border-radius:0 0 24px 24px}
 .prec>*{position:absolute}
-.rdot{left:16px;top:15px;width:9px;height:9px;border-radius:50%;background:#ff5a5a;box-shadow:0 0 8px #ff5a5a;animation:pulse .9s infinite}
-.ptm{left:32px;top:9px;font:12px/22px var(--mono);color:#a9c4d6}
+.rdot{left:50px;top:15px;width:9px;height:9px;border-radius:50%;background:#ff5a5a;box-shadow:0 0 8px #ff5a5a;animation:pulse .9s infinite}
+.ptm{left:66px;top:9px;font:12px/22px var(--mono);color:#a9c4d6}
 .pwave{top:7px;width:72px;height:26px}.pwL{right:calc(50% + 34px)}.pwR{left:calc(50% + 34px)}
 .ptx{left:18px;right:18px;top:40px;height:20px;padding:0;margin:0;border:0;outline:0;background:none;resize:none;overflow-y:auto;scrollbar-width:none;color:#e6f6ff;caret-color:var(--ui);font:400 13px/20px var(--font);white-space:pre-wrap;text-align:left;cursor:text;display:block}
 .ptx::-webkit-scrollbar,#vta::-webkit-scrollbar{display:none}
@@ -87,3 +87,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pstat{display:none;left:0;right:0;bottom:7px;text-align:center;font:10.5px/14px var(--mono);color:#ffc24a;pointer-events:none}
 #pill.rec.stat .pstat{display:block}#pill.rec.stat .phint{display:none}
 #pill.hidden{visibility:hidden}
+
+.pmic{left:12px;top:4px;width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:transparent;font-size:14px;line-height:1;padding:0}.pmic:hover{background:rgba(255,255,255,.18)}
+#pill.rec:not(.typing):not(.paused) .pmic{background:rgba(255,90,90,.35);border-color:#ff5a5a}
+#pill.typing .rdot,#pill.typing .ptm,#pill.typing .pwave,#pill.typing .phint{display:none}

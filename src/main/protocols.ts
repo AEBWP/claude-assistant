@@ -52,7 +52,10 @@ export function handleAppProtocol(rendererDir: string): void {
   protocol.handle('app', (req) => {
     const u = new URL(req.url);
     if (u.host !== 'isola') return new Response('Vietato', { status: 403 });
-    return serveFile(rendererDir, u.pathname);
+    // Isolamento cross-origin (thread multipli per la trascrizione vocale). Non per la
+    // modalità immersiva, che incorpora le schede degli artefatti da un altro schema.
+    const isolate = !u.pathname.startsWith('/immersive/');
+    return serveFile(rendererDir, u.pathname, isolate ? { 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp', 'cross-origin-resource-policy': 'same-origin' } : { 'cross-origin-resource-policy': 'same-origin' });
   });
 }
 

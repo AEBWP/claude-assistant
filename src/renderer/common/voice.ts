@@ -13,9 +13,9 @@ export interface VoiceCallbacks {
 }
 
 const RATE = 16000;
-const TICK_MS = 1200;
+const TICK_MS = 400;
 const MAX_SEG_S = 25;
-const SILENCE_S = 1.3;
+const SILENCE_S = 0.9;
 const SILENCE_RMS = 0.012;
 
 let worker: Worker | null = null;
@@ -62,6 +62,9 @@ export class VoiceInput {
   private timer = 0;
   private busy = false;
   private finals: Float32Array[] = [];
+  /** Durata dell'ultima trascrizione provvisoria: se il PC è lento se ne fanno meno. */
+  private lastCost = 0;
+  private nextPartial = 0;
   private paused = false;
   private active = false;
   private statusL: (s: VoiceStatus, d?: string) => void;
@@ -143,9 +146,13 @@ export class VoiceInput {
       if (fin) {
         const t = await transcribe(fin, this.language, this.model);
         if (this.active) this.cb.onCommit(t);
-      } else if (this.len > this.sentLen + RATE * 0.5 && !this.paused) {
+      } else if (this.len > this.sentLen + RATE * 0.5 && !this.paused && performance.now() >= this.nextPartial) {
         this.sentLen = this.len;
+        const t0 = performance.now();
         const t = await transcribe(this.take(), this.language, this.model);
+        this.lastCost = performance.now() - t0;
+        // aspetta almeno quanto è durata l'ultima trascrizione: la conferma finale non resta in coda
+        this.nextPartial = performance.now() + this.lastCost;
         if (this.active && this.finals.length === 0) this.cb.onPartial(t);
       }
     } finally {
