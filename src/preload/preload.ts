@@ -26,6 +26,7 @@ const api: IsolaApi = {
   interrupt: call(CALLS.interrupt) as IsolaApi['interrupt'],
   openSettings: call(CALLS.openSettings) as IsolaApi['openSettings'],
   closeArtifacts: call(CALLS.closeArtifacts) as IsolaApi['closeArtifacts'],
+  removeArtifact: call(CALLS.removeArtifact) as IsolaApi['removeArtifact'],
   quit: call(CALLS.quit) as IsolaApi['quit'],
   checkUpdate: call(CALLS.checkUpdate) as IsolaApi['checkUpdate'],
   installUpdate: call(CALLS.installUpdate) as IsolaApi['installUpdate'],

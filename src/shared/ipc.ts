@@ -34,6 +34,7 @@ export const CALLS = {
   interrupt: 'isola:interrupt',
   openSettings: 'isola:open-settings',
   closeArtifacts: 'isola:close-artifacts',
+  removeArtifact: 'isola:remove-artifact',
   quit: 'isola:quit',
   checkUpdate: 'isola:check-update',
   installUpdate: 'isola:install-update',
@@ -99,6 +100,7 @@ export interface IsolaApi {
   interrupt(): Promise<void>;
   openSettings(): Promise<void>;
   closeArtifacts(): Promise<void>;
+  removeArtifact(id: string): Promise<void>;
   quit(): Promise<void>;
   checkUpdate(): Promise<UpdateInfo>;
   /** Restituisce un messaggio d'errore, oppure null se l'installer è partito (l'app si chiude). */

@@ -84,6 +84,12 @@ export class AppStore {
     this.broadcast(EVENTS.artifacts, ev);
   }
 
+  removeArtifact(id: string): void {
+    this.artifacts = this.artifacts.filter((x) => x.id !== id);
+    const ev: ArtifactsEvent = { list: this.artifacts, show: this.artifacts.length > 0 };
+    this.broadcast(EVENTS.artifacts, ev);
+  }
+
   clearArtifacts(): void {
     this.artifacts = [];
     const ev: ArtifactsEvent = { list: [], show: false };

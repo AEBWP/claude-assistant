@@ -134,6 +134,8 @@ export class ClaudeSession {
       proposeImmersive: this.d.proposeImmersive,
       notifyArtifact: this.d.notifyArtifact,
       threadOf: () => null,
+      setupTurn: () => this.hiddenTurns > 0,
+      toast: (t) => this.d.store.toast(t),
     });
     const exe = claudeBinaryPath();
     const q = sdk.query({

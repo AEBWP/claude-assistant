@@ -905,7 +905,7 @@ const ch = () => (W < 600 ? 330 : 460);
 function makeCard(a: Artifact): HTMLElement {
   const el = document.createElement('div');
   el.className = 'card';
-  el.innerHTML = `<div class="chd" title="Clic: in primo piano · Doppio clic: schermo intero"><div><div class="tag">${KIND_TAG[a.kind]}</div><h3>${escapeHtml(a.title)}</h3></div><button class="cx" type="button" aria-label="Schermo intero">⤢</button></div>`;
+  el.innerHTML = `<div class="chd" title="Clic: in primo piano · Doppio clic: schermo intero"><div><div class="tag">${KIND_TAG[a.kind]}</div><h3>${escapeHtml(a.title)}</h3></div><button class="cx" type="button" aria-label="Schermo intero" title="Schermo intero">⤢</button><button class="cx cl" type="button" aria-label="Chiudi documento" title="Chiudi documento">✕</button></div>`;
   const fr = document.createElement('iframe');
   fr.setAttribute('sandbox', 'allow-scripts');
   fr.setAttribute('referrerpolicy', 'no-referrer');
@@ -920,6 +920,11 @@ function makeCard(a: Artifact): HTMLElement {
   hd.addEventListener('dblclick', (e) => {
     e.stopPropagation();
     zoomCard(a.id);
+  });
+  el.querySelector('.cl')!.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (zoom === a.id) zoom = '';
+    void api().removeArtifact(a.id);
   });
   el.querySelector('.cx')!.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -1238,6 +1243,7 @@ $('#tFan').addEventListener('click', () => {
   layout();
 });
 $('#tClose').addEventListener('click', () => hideDocs(false));
+$('#tClear').addEventListener('click', () => void api().closeArtifacts());
 $('#tNew').addEventListener('click', () => void api().newConversation());
 $('#tExit').addEventListener('click', () => void api().setImmersive(false));
 

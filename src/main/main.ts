@@ -381,6 +381,7 @@ function setupIpc(): void {
   handle(CALLS.interrupt, () => claude.interrupt());
   handle(CALLS.openSettings, () => openSettings());
   handle(CALLS.closeArtifacts, () => store.clearArtifacts());
+  handle(CALLS.removeArtifact, (id: string) => store.removeArtifact(String(id)));
   handle(CALLS.quit, () => quit());
   handle(CALLS.checkUpdate, () => checkUpdate());
   handle(CALLS.installUpdate, () => installUpdate(quit));

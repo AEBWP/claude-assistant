@@ -20,11 +20,16 @@ export interface ToolDeps {
   notifyArtifact: (a: Artifact) => void;
   /** Thread a cui appartiene una chiamata, se noto. */
   threadOf: (extra: unknown) => { id: string; name: string; hue: number } | null;
+  /** true durante il turno nascosto di preparazione (es. /iniziativa): niente schede. */
+  setupTurn?: () => boolean;
+  /** Avvisa l'utente con un messaggio breve nell'isola. */
+  toast?: (text: string) => void;
 }
 
 const text = (t: string) => ({ content: [{ type: 'text' as const, text: t }] });
 
 export const SERVER_NAME = 'isola';
+const WRITE_OWN = 'Scrivo io';
 
 export function createIsolaServer(sdk: typeof Sdk, d: ToolDeps) {
   const mostra = sdk.tool(
@@ -37,6 +42,9 @@ export function createIsolaServer(sdk: typeof Sdk, d: ToolDeps) {
       tipo: z.enum(['markdown', 'html', 'mermaid', 'immagine', 'testo']).optional().describe('Tipo del contenuto; se manca viene dedotto'),
     },
     async (args) => {
+      if (d.setupTurn?.()) {
+        return text('Ora non puoi mostrare schede: l\'utente non può rispondere da un documento. Se ti serve una scelta usa chiedi_utente; altrimenti procedi senza chiedere.');
+      }
       let kind = normalizeKind(args.tipo);
       let content = args.contenuto ?? '';
       if (args.percorso) {
@@ -97,15 +105,23 @@ export function createIsolaServer(sdk: typeof Sdk, d: ToolDeps) {
 
   const chiedi = sdk.tool(
     'chiedi_utente',
-    'Fa una domanda a scelta multipla all\'utente e aspetta la risposta. Opzioni brevi (massimo 4).',
+    'Fa una domanda a scelta multipla all\'utente e aspetta la risposta. Opzioni brevi (massimo 4). Se le opzioni sono meno di 4 l\'utente ha anche "Scrivo io", per rispondere a parole nel messaggio successivo.',
     {
       domanda: z.string().min(1).max(300),
       opzioni: z.array(z.string().min(1).max(40)).min(2).max(4),
     },
     async (args, extra) => {
       const th = d.threadOf(extra);
-      const choice = await d.broker.ask('domanda', th ? `${th.name} ha una domanda` : 'Claude ha una domanda', args.domanda, args.opzioni, th ? { threadId: th.id, threadName: th.name, threadHue: th.hue } : {});
+      const options = args.opzioni.length < 4 ? [...args.opzioni, WRITE_OWN] : args.opzioni;
+      const choice = await d.broker.ask('domanda', th ? `${th.name} ha una domanda` : 'Claude ha una domanda', args.domanda, options, th ? { threadId: th.id, threadName: th.name, threadHue: th.hue } : {});
       if (choice === '__annullato__') return text('L\'utente non ha risposto (richiesta annullata).');
+      if (choice === WRITE_OWN) {
+        if (d.setupTurn?.()) {
+          d.toast?.('Scrivi o detta la risposta quando vuoi (per l\'iniziativa: /iniziativa <nome>)');
+          return text('L\'utente risponderà più avanti a parole. Per ora procedi senza questa scelta e chiudi il turno con una frase breve.');
+        }
+        return text('L\'utente preferisce rispondere a parole: chiudi il turno chiedendogli in una frase breve di scrivere o dettare la risposta, senza usare altri strumenti.');
+      }
       return text(`L'utente ha scelto: ${choice}`);
     },
   );
