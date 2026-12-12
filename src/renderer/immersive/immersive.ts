@@ -45,7 +45,6 @@ let dpr = 1;
 let immersive = false;
 let running = false;
 let last = 0;
-let sweep = 0;
 let oh = 0;
 let oHov = false;
 let hc: Record<number, RGB> = {};
@@ -80,6 +79,9 @@ const outerOf = (R: number) => R * 0.8 + gsOf(R);
 const zoneOf = (R: number) => outerOf(R) + (W < 600 ? 36 : 60);
 const hueCol = (dh: number): RGB => hc[dh] || (hc[dh] = hueShift(acc, dh));
 const tnow = () => performance.now() / 1000;
+/** Variazione lenta e continua intorno a 1 (±amp), con periodi diversi per ogni seme: 40 s – 3 min. */
+const drift = (t: number, seed: number, amp: number) =>
+  1 + amp * (0.6 * Math.sin(t / (38 + ((seed * 13) % 47)) + seed * 1.7) + 0.4 * Math.sin(t / (95 + ((seed * 29) % 83)) + seed * 0.9));
 
 // ---------- didascalia ----------
 
@@ -1706,24 +1708,15 @@ function drawCore(t: number, dt: number, R: number): void {
   ctx.beginPath();
   ctx.arc(0, 0, R * 0.8 * pulse, 0, 6.283);
   ctx.fill();
-  sweep += dt * 0.9 * (0.5 + P.speed * 0.5);
-  if (!lite) {
-    g = ctx.createConicGradient(sweep, 0, 0);
-    g.addColorStop(0, ac(0.17));
-    g.addColorStop(0.16, ac(0));
-    g.addColorStop(1, ac(0));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, 0, R * 0.74, 0, 6.283);
-    ctx.fill();
-  }
   const list = lite ? RING_LITE.map((i) => RINGS[i]) : RINGS;
-  RINGS.forEach((rg, i) => (ang[i] += rg.sp * P.speed * dt));
+  // deriva lenta (periodi di minuti): velocità, raggio e intensità degli anelli cambiano un po' nel tempo
+  RINGS.forEach((rg, i) => (ang[i] += rg.sp * P.speed * dt * drift(t, i, 0.45)));
   for (const rg of list) {
     const i = RINGS.indexOf(rg);
-    const rr = R * rg.r * Math.max(0.001, P.rk[i]) * (1 + P.amp * 0.035 * (1 + (i % 2)) + P.flash * 0.02);
+    const wob = drift(t, i + 17, 0.03);
+    const rr = R * rg.r * wob * Math.max(0.001, P.rk[i]) * (1 + P.amp * 0.035 * (1 + (i % 2)) + P.flash * 0.02);
     ctx.save();
-    ctx.globalAlpha *= clamp(P.rk[i], 0, 1);
+    ctx.globalAlpha *= clamp(P.rk[i], 0, 1) * clamp(drift(t, i + 31, 0.3), 0.55, 1);
     ctx.rotate(ang[i] + (1 - P.rk[i]) * (i % 2 ? 1.3 : -1.3));
     ctx.strokeStyle = ac(0.55 * Math.min(1, br + 0.2));
     ctx.lineWidth = rg.w;
@@ -1787,7 +1780,7 @@ function drawCore(t: number, dt: number, R: number): void {
     const p = parts[i];
     const v = 0.03 * (1 - P.conv) - 0.35 * P.conv * (0.4 + p.s);
     p.d += v * dt * (0.5 + P.speed * 0.4);
-    p.a += p.w * dt * (1 + P.conv * 2.5);
+    p.a += p.w * dt * (1 + P.conv * 2.5) * drift(t, 61, 0.5);
     if (p.d < 0.05) {
       p.d = 1.05 + Math.random() * 0.2;
       p.a = Math.random() * 6.283;
