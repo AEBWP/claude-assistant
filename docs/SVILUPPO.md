@@ -44,7 +44,7 @@ electron-builder impacchetta `dist/` e le dipendenze; il binario di Claude Code 
 ## CI e rilascio
 
 - `.github/workflows/ci.yml`: a ogni push lint, tipi, test e build su Ubuntu, poi l'installer su Windows (scaricabile come artifact "Isola-Claude-Setup").
-- `.github/workflows/release.yml`: a ogni tag `v*` costruisce l'installer su Windows e lo allega alla release, insieme a `SHA256SUMS.txt`. Le note vengono da `docs/rilasci/<tag>.md`; i tag con un trattino (es. `v0.2.0-beta.1`) diventano pre-release.
+- `.github/workflows/release.yml`: a ogni tag `v*`, e a ogni push su `main` se la versione di `package.json` non ha ancora una release, costruisce l'installer su Windows, esegue l'autodiagnosi e pubblica la release con l'installer e `SHA256SUMS.txt` (il tag viene creato insieme alla release). Le note vengono da `docs/rilasci/<tag>.md`; i tag con un trattino (es. `v0.2.0-beta.1`) diventano pre-release.
 
 Per una nuova versione:
 
@@ -53,8 +53,10 @@ npm version 0.2.0 --no-git-tag-version
 ```
 
 ```bash
-git commit -am "Versione 0.2.0" && git tag v0.2.0 && git push --follow-tags
+git commit -am "Versione 0.2.0" && git push
 ```
+
+Il push su `main` basta: la release `v0.2.0` viene creata dal workflow. In alternativa si può spingere un tag `v0.2.0`.
 
 ## Personalizzare
 

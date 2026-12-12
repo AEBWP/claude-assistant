@@ -1,47 +1,71 @@
 name: Release
 
+# Si pubblica una release:
+# - a ogni tag v* (es. v0.2.0);
+# - a ogni push su main, se la versione di package.json non ha ancora una
+#   release (il tag viene creato insieme alla release).
 on:
   push:
     tags: ['v*']
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag esistente da pubblicare (es. v0.1.0)'
-        required: true
+        description: 'Tag da pubblicare (es. v0.1.0); vuoto = versione di package.json'
+        required: false
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   rilascio:
     name: Installer Windows e release
     runs-on: windows-latest
-    env:
-      TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v5
-        with:
-          ref: ${{ env.TAG }}
+      - name: Decide il tag
+        id: tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then tag="$INPUT_TAG"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then tag="$GITHUB_REF_NAME"
+          else tag="v$(node -p "require('./package.json').version")"; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" != "tag" ] && gh release view "$tag" >/dev/null 2>&1; then
+            echo "La release $tag esiste già: niente da fare."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v5
+        if: steps.tag.outputs.skip != 'true'
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
+      - if: steps.tag.outputs.skip != 'true'
+        run: npm ci
+      - if: steps.tag.outputs.skip != 'true'
+        run: npm run lint
+      - if: steps.tag.outputs.skip != 'true'
+        run: npm run typecheck
+      - if: steps.tag.outputs.skip != 'true'
+        run: npm test
       - name: Crea l'installer NSIS
+        if: steps.tag.outputs.skip != 'true'
         run: npm run dist:win
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: Autodiagnosi dell'app impacchettata
+        if: steps.tag.outputs.skip != 'true'
         shell: pwsh
-        continue-on-error: true
         run: |
           $out = Join-Path $env:RUNNER_TEMP 'autodiagnosi.json'
           $env:ISOLA_SELFTEST = $out
-          Start-Process notepad.exe -ErrorAction SilentlyContinue
-          Start-Sleep -Seconds 2
           $p = Start-Process -FilePath 'release/win-unpacked/Isola Claude.exe' -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "L'app non ha terminato l'autodiagnosi in tempo" }
           if (-not (Test-Path $out)) { throw "Rapporto di autodiagnosi assente (codice di uscita $($p.ExitCode))" }
@@ -49,6 +73,7 @@ jobs:
           $r = Get-Content $out -Raw | ConvertFrom-Json
           if (-not $r.ok) { throw 'Autodiagnosi fallita' }
       - name: Calcola l'impronta SHA-256
+        if: steps.tag.outputs.skip != 'true'
         shell: pwsh
         run: |
           Get-ChildItem release/*.exe | ForEach-Object {
@@ -56,16 +81,18 @@ jobs:
             "$h  $($_.Name)" | Out-File -Append -Encoding ascii release/SHA256SUMS.txt
           }
           Get-Content release/SHA256SUMS.txt
-      - name: Pubblica gli allegati nella release
+      - name: Pubblica la release con gli allegati
+        if: steps.tag.outputs.skip != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             notes="docs/rilasci/$TAG.md"
             [ -f "$notes" ] || { echo "Installer Windows per $TAG." > "$RUNNER_TEMP/note.md"; notes="$RUNNER_TEMP/note.md"; }
             pre=""
             case "$TAG" in *-*) pre="--prerelease" ;; esac
-            gh release create "$TAG" --title "Isola Claude $TAG" --notes-file "$notes" $pre
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Isola Claude $TAG" --notes-file "$notes" $pre
           fi
           gh release upload "$TAG" release/*.exe release/SHA256SUMS.txt --clobber
