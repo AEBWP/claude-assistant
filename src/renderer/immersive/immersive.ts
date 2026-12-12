@@ -1759,6 +1759,7 @@ function drawCore(t: number, dt: number, R: number): void {
     }
     ctx.restore();
   }
+  drawSteps(R, t);
   if (P.flash > 0.02) {
     ctx.strokeStyle = ac(P.flash * 0.7);
     ctx.lineWidth = 2;
@@ -1808,6 +1809,75 @@ function drawCore(t: number, dt: number, R: number): void {
 // ---------- ciclo principale ----------
 
 let frames = 0;
+/**
+ * Anello di avanzamento: un segmento per ogni passo della richiesta (lista delle attività),
+ * oppure per ogni thread parallelo se non c'è una lista. Pieno = fatto, pulsante = in corso.
+ */
+let stepsK = 0;
+let monoFont = '';
+function drawSteps(R: number, t: number): void {
+  type S = { status: 'done' | 'doing' | 'todo' | 'failed' };
+  let steps: S[] | null = snap?.steps ?? null;
+  if (!steps?.length && snap?.threads?.length) {
+    steps = snap.threads.map((th) => ({ status: th.status === 'running' ? 'doing' : th.status === 'done' ? 'done' : 'failed' }));
+  }
+  stepsK += ((steps?.length ? 1 : 0) - stepsK) * 0.08;
+  if (!steps?.length || stepsK < 0.02) return;
+  const n = steps.length;
+  const rr = R * 0.555;
+  const gap = Math.min(0.12, 1.2 / n);
+  const seg = 6.283 / n;
+  ctx.save();
+  ctx.globalAlpha *= stepsK;
+  ctx.lineCap = 'round';
+  // il primo passo parte in alto e si procede in senso orario
+  for (let k = 0; k < n; k++) {
+    const a0 = -1.5708 + k * seg + gap / 2;
+    const a1 = a0 + seg - gap;
+    const st = steps[k].status;
+    ctx.beginPath();
+    ctx.arc(0, 0, rr, a0, a1);
+    ctx.shadowBlur = 0;
+    if (st === 'done') {
+      ctx.strokeStyle = ac(0.95);
+      ctx.lineWidth = 8;
+      ctx.shadowColor = ac(0.9);
+      ctx.shadowBlur = 14;
+    } else if (st === 'doing') {
+      ctx.strokeStyle = ac(0.22);
+      ctx.lineWidth = 8;
+    } else if (st === 'failed') {
+      ctx.strokeStyle = 'rgba(255,107,107,.7)';
+      ctx.lineWidth = 6;
+    } else {
+      ctx.strokeStyle = ac(0.3);
+      ctx.lineWidth = 2;
+      ctx.setLineDash([2, 6]);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (st === 'doing') {
+      // la parte già fatta del passo in corso avanza piano e pulsa, per dare il senso del lavoro
+      const f = 0.15 + 0.7 * ((t * 0.12) % 1);
+      ctx.beginPath();
+      ctx.arc(0, 0, rr, a0, a0 + (a1 - a0) * f);
+      ctx.strokeStyle = ac(0.6 + 0.4 * (0.5 + 0.5 * Math.sin(t * 4)));
+      ctx.lineWidth = 8;
+      ctx.shadowColor = ac(0.9);
+      ctx.shadowBlur = 18;
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+  }
+  const done = steps.filter((s) => s.status === 'done').length;
+  ctx.fillStyle = ac(0.95);
+  monoFont ||= getComputedStyle(document.documentElement).getPropertyValue('--mono').trim() || 'monospace';
+  ctx.font = `${Math.round(clamp(R * 0.06, 12, 18))}px ${monoFont}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`${done}/${n}`, 0, -rr - 14);
+  ctx.restore();
+}
+
 function loop(ts: number): void {
   frames++;
   const dt = Math.min(0.05, (ts - last) / 1000 || 0.016);

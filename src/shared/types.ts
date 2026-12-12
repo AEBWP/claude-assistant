@@ -106,6 +106,8 @@ export interface AppSnapshot {
   action: string;
   /** 0..1, oppure null quando l'avanzamento non è noto. */
   progress: number | null;
+  /** Passi della richiesta in corso (lista delle attività di Claude), per l'anello di avanzamento. */
+  steps: { label: string; status: 'done' | 'doing' | 'todo' }[] | null;
   threads: ThreadInfo[];
   usage: UsageInfo;
   immersive: boolean;

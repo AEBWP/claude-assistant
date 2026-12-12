@@ -58,7 +58,8 @@ Le altre finestre vengono ridotte a icona e sullo sfondo compare un nucleo anima
 
 - **Nucleo**: clic (o Spazio) per parlare o scrivere. Gli archi mostrano il **contesto** usato e il **limite d'uso** più vicino, con il tempo al reset (ambra oltre l'80%, rosso oltre il 95%).
 - **🎤 Voce attiva / ⌨ Solo scrittura** (in basso a destra): accende o spegne il riconoscimento vocale. Di base è acceso; la scelta resta salvata.
-- **Grafo dei concetti**: cresce mentre Claude lavora. Clic su un nodo per evidenziarne il ramo.
+- **Avanzamento**: se la richiesta è divisa in passi (o in thread paralleli), un anello luminoso intorno al nucleo ha un segmento per passo: pieno = fatto, pulsante = in corso, tratteggiato = da fare, con il conteggio (es. 2/5). L'animazione cambia lentamente nel tempo.
+- **Grafo dei concetti**: ogni richiesta diventa un nodo; i suoi passi e i thread ci crescono sotto, e Claude aggiunge i concetti del contenuto. Clic su un nodo per evidenziarne il ramo.
 - **Thread paralleli**: ogni sotto-agente è un satellite con nome, modello e strumento in uso. Clic per vedere registro, file toccati e il pulsante Ferma.
 - **Domande e permessi**: compaiono sotto il nucleo, sempre sopra la barra delle applicazioni.
 - **Esc** esce: prima annulla la dettatura o riduce la scheda ingrandita. Le finestre vengono ripristinate.

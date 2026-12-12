@@ -8,7 +8,8 @@ import type * as Sdk from '@anthropic-ai/claude-agent-sdk';
 import type { CanUseTool, HookCallback, Query, SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import { actionLabel, describeTool, evaluatePolicy } from '../../core/permissions';
 import { ThreadTracker } from '../../core/threads';
-import { currentTodo, todoProgress, todosFromInput } from '../../core/todo';
+import { currentTodo, shortLabel, stepsFromTodos, todoProgress, todosFromInput } from '../../core/todo';
+import { conceptsToPatch } from '../../core/graph';
 import { applyRateLimitEvent, contextPct, pickLimit } from '../../core/usage';
 import { findInitiativeCommand, initiativePrompt, mergeMissing, vscodeClaudeEnv } from '../../core/workEnv';
 import type { Settings } from '../../shared/types';
@@ -100,6 +101,13 @@ export class ClaudeSession {
   private initiativePending = false;
   private hiddenTurns = 0;
   private cardsAtStart = new Set<string>();
+  private rootLabel = '';
+
+  /** Aggiunge al grafo rami sotto la richiesta in corso (passi, thread). */
+  private growGraph(labels: string[], thread?: string): void {
+    const items = labels.filter((l) => l && l !== this.rootLabel).map((l) => ({ concetto: l, padre: this.rootLabel || undefined, thread }));
+    if (items.length) this.d.store.addGraph(conceptsToPatch(this.d.store.graph, items));
+  }
   private usageTimer: NodeJS.Timeout | null = null;
   private pruneTimer: NodeJS.Timeout | null = null;
   lastError: string | null = null;
@@ -178,6 +186,10 @@ export class ClaudeSession {
     this.d.store.patch({ activity: 'pensa', action: '', progress: null, error: null });
     this.answerText = '';
     this.cardsAtStart = new Set(this.d.store.artifacts.map((a) => a.id));
+    // ogni richiesta è un macro-tema del grafo; passi e thread ci crescono sotto
+    this.rootLabel = shortLabel(t, 32);
+    this.d.store.patch({ steps: null });
+    this.d.store.addGraph(conceptsToPatch(this.d.store.graph, [{ concetto: this.rootLabel }]));
     this.busy = true;
     try {
       await this.ensure();
@@ -346,6 +358,7 @@ export class ClaudeSession {
           if (t.task_type && t.task_type !== 'local_agent' && !t.subagent_type) return;
           this.tracker.start(t.task_id, t.tool_use_id, t.description, t.subagent_type);
           this.pushThreads();
+          if (t.description) this.growGraph([shortLabel(t.description, 36)], t.task_id);
         } else if (sm.subtype === 'task_progress') {
           const t = m as Sdk.SDKTaskProgressMessage;
           this.tracker.progressSummary(t.task_id, t.summary, t.last_tool_name);
@@ -408,6 +421,9 @@ export class ClaudeSession {
               if (b.name === 'TodoWrite') {
                 const todos = todosFromInput(b.input);
                 patch.progress = todoProgress(todos);
+                patch.steps = stepsFromTodos(todos);
+                // i passi diventano rami del grafo sotto la richiesta
+                this.growGraph((patch.steps ?? []).map((s) => s.label));
                 patch.action = currentTodo(todos) ?? 'Aggiorno la lista delle attività';
               }
               if (b.name === 'Agent' || b.name === 'Task') patch.action = 'Avvio thread paralleli';

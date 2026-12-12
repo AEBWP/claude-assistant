@@ -26,3 +26,23 @@ export function todosFromInput(input: unknown): Todo[] | null {
   }
   return null;
 }
+
+export type StepStatus = 'done' | 'doing' | 'todo';
+
+/** Passi della richiesta (dalla lista TodoWrite) per l'anello di avanzamento. */
+export function stepsFromTodos(todos: Todo[] | null | undefined): { label: string; status: StepStatus }[] | null {
+  if (!todos || !todos.length) return null;
+  return todos.slice(0, 24).map((t) => ({
+    label: shortLabel(t.content || t.activeForm || '', 36),
+    status: t.status === 'completed' ? 'done' : t.status === 'in_progress' ? 'doing' : 'todo',
+  }));
+}
+
+/** Etichetta breve per il grafo: prime parole, senza punteggiatura finale. */
+export function shortLabel(text: string, max = 32): string {
+  const s = text.replace(/\s+/g, ' ').trim().replace(/[.,;:!?]+$/, '');
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max);
+  const sp = cut.lastIndexOf(' ');
+  return (sp > max * 0.5 ? cut.slice(0, sp) : cut).trim() + '…';
+}

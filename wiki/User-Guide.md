@@ -60,7 +60,8 @@ Other windows are minimised and an animated core appears over the desktop. Claud
 
 - **Core**: click (or Space) to talk or type. The arcs show the **context** used and the nearest **usage limit**, with time to reset (amber above 80%, red above 95%).
 - **🎤 Voce attiva / ⌨ Solo scrittura** (voice on / typing only, bottom right): turns speech recognition on or off. On by default; the choice is saved.
-- **Concept graph**: grows while Claude works. Click a node to highlight its branch.
+- **Progress**: when the request is split into steps (or parallel threads), a glowing ring around the core has one segment per step: solid = done, pulsing = in progress, dotted = to do, with a count (e.g. 2/5). The animation slowly changes over time.
+- **Concept graph**: every request becomes a node; its steps and threads grow under it, and Claude adds the concepts of the content. Click a node to highlight its branch.
 - **Parallel threads**: each sub-agent is a satellite with name, model and current tool. Click it for the log, touched files and a Stop button.
 - **Questions and permissions**: shown below the core, always above the Windows taskbar.
 - **Esc** leaves: first it cancels dictation or shrinks the enlarged card. Windows are restored.

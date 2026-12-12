@@ -15,6 +15,7 @@ export class AppStore {
     activity: 'attesa',
     action: '',
     progress: null,
+    steps: null,
     threads: [],
     usage: { ...EMPTY_USAGE },
     immersive: false,

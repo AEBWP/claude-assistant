@@ -171,6 +171,12 @@ const islandClip = { x: 0, y: 0, width: 540, height: 230 };
   await emit(p, 'attention', { current: q, all: [q] });
   await wait(p, 1200);
   await shot(p, 'immersiva-domanda');
+  // anello di avanzamento: 2 passi fatti, 1 in corso, 2 da fare
+  await emit(p, 'attention', { current: null, all: [] });
+  const steps = [{ label: 'a', status: 'done' }, { label: 'b', status: 'done' }, { label: 'c', status: 'doing' }, { label: 'd', status: 'todo' }, { label: 'e', status: 'todo' }];
+  await emit(p, 'state', snap({ immersive: true, activity: 'lavora', action: 'Scrivo il riassunto', steps }));
+  await wait(p, 1500);
+  await shot(p, 'immersiva-passi');
   await p.context().close();
 }
 
