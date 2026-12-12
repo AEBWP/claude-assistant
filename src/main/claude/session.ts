@@ -1,13 +1,16 @@
 // Sessione con Claude Code tramite l'Agent SDK: invio dei messaggi, flusso
 // degli eventi, permessi, thread paralleli e consumo.
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { join } from 'node:path';
 import type * as Sdk from '@anthropic-ai/claude-agent-sdk';
 import type { CanUseTool, HookCallback, Query, SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import { actionLabel, describeTool, evaluatePolicy } from '../../core/permissions';
 import { ThreadTracker } from '../../core/threads';
 import { currentTodo, todoProgress, todosFromInput } from '../../core/todo';
 import { applyRateLimitEvent, contextPct, pickLimit } from '../../core/usage';
+import { findInitiativeCommand, initiativePrompt, mergeMissing, vscodeClaudeEnv } from '../../core/workEnv';
 import type { Settings } from '../../shared/types';
 import { logAction } from '../actionLog';
 import type { PermissionBroker } from '../permissionBroker';
@@ -42,6 +45,25 @@ class InputQueue implements AsyncIterable<SDKUserMessage> {
   }
 }
 
+/**
+ * Variabili d'ambiente impostate nel plugin Claude Code di VS Code
+ * (claudeCode.environmentVariables): servono quando la chiave di lavoro è definita solo lì.
+ */
+function readVscodeClaudeEnv(): Record<string, string> {
+  const base = process.platform === 'win32' ? process.env.APPDATA : process.platform === 'darwin' ? join(homedir(), 'Library', 'Application Support') : join(homedir(), '.config');
+  if (!base) return {};
+  const env: Record<string, string> = {};
+  for (const app of ['Code', 'Code - Insiders', 'Cursor']) {
+    try {
+      const found = vscodeClaudeEnv(readFileSync(join(base, app, 'User', 'settings.json'), 'utf8'));
+      for (const [k, v] of Object.entries(found)) if (!(k in env)) env[k] = v;
+    } catch {
+      // editor non installato o file illeggibile
+    }
+  }
+  return env;
+}
+
 type SdkModule = typeof Sdk;
 let sdkPromise: Promise<SdkModule> | null = null;
 const loadSdk = () => (sdkPromise ??= import('@anthropic-ai/claude-agent-sdk'));
@@ -74,6 +96,8 @@ export class ClaudeSession {
   private alwaysAllow = new Set<string>();
   private answerText = '';
   private busy = false;
+  private initiativePending = false;
+  private hiddenTurns = 0;
   private usageTimer: NodeJS.Timeout | null = null;
   private pruneTimer: NodeJS.Timeout | null = null;
   lastError: string | null = null;
@@ -102,6 +126,7 @@ export class ClaudeSession {
     const env: Record<string, string | undefined> = { ...process.env };
     const key = this.d.apiKey();
     if (key) env.ANTHROPIC_API_KEY = key;
+    else mergeMissing(env, readVscodeClaudeEnv());
     const isola = createIsolaServer(sdk, {
       store: this.d.store,
       broker: this.d.broker,
@@ -119,7 +144,9 @@ export class ClaudeSession {
         env,
         model: s.model || undefined,
         permissionMode: 'default',
-        settingSources: [],
+        // come la CLI: impostazioni utente (~/.claude/settings.json: env, apiKeyHelper, plugin),
+        // del progetto e locali. Le impostazioni gestite dall'azienda valgono sempre.
+        settingSources: ['user', 'project', 'local'],
         includePartialMessages: true,
         systemPrompt: { type: 'preset', preset: 'claude_code', append: SYSTEM_APPEND },
         agents: AGENTS,
@@ -134,6 +161,7 @@ export class ClaudeSession {
     this.q = q;
     this.input = input;
     this.abort = abort;
+    this.initiativePending = true;
     void this.consume(q);
     this.usageTimer = setInterval(() => void this.refreshUsage(), 60_000);
     setTimeout(() => void this.refreshUsage(), 4000);
@@ -152,7 +180,28 @@ export class ClaudeSession {
       this.fail(e);
       return;
     }
+    await this.setInitiative();
     this.input?.push({ type: 'user', message: { role: 'user', content: t }, parent_tool_use_id: null });
+  }
+
+  /**
+   * Se un plugin di lavoro offre /iniziativa, la imposta all'inizio della conversazione
+   * con il valore scelto nelle impostazioni (predefinito "nessuna"). Il turno resta nascosto.
+   */
+  private async setInitiative(): Promise<void> {
+    if (!this.initiativePending || !this.q) return;
+    this.initiativePending = false;
+    let cmd: string | null;
+    try {
+      cmd = findInitiativeCommand(await this.q.supportedCommands());
+    } catch {
+      return;
+    }
+    const text = initiativePrompt(cmd, this.d.settings().initiative);
+    if (!text) return;
+    this.hiddenTurns++;
+    logAction({ tool: 'Iniziativa', summary: text, decision: 'consentito' });
+    this.input?.push({ type: 'user', message: { role: 'user', content: text }, parent_tool_use_id: null });
   }
 
   async interrupt(): Promise<void> {
@@ -191,6 +240,8 @@ export class ClaudeSession {
     if (this.usageTimer) clearInterval(this.usageTimer);
     this.usageTimer = null;
     this.tracker.clear();
+    this.initiativePending = false;
+    this.hiddenTurns = 0;
     this.agentToTask.clear();
     this.alwaysAllow.clear();
     this.busy = false;
@@ -366,6 +417,13 @@ export class ClaudeSession {
       }
       case 'result': {
         const r = m as Sdk.SDKResultMessage;
+        if (this.hiddenTurns > 0) {
+          // fine del turno nascosto (/iniziativa): la risposta non va mostrata
+          this.hiddenTurns--;
+          this.answerText = '';
+          st.patch({ activity: 'pensa', action: '', error: null });
+          return;
+        }
         if (r.subtype === 'success') {
           if (r.result) this.answerText = r.result;
           this.finishTurn(r.is_error);

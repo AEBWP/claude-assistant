@@ -37,6 +37,8 @@ export interface Settings {
   immersiveLayer: ImmersiveLayer;
   /** Modello principale ('' = predefinito di Claude Code). */
   model: string;
+  /** Valore per /iniziativa dei plugin di lavoro, inviato a inizio conversazione ('' = non inviarlo). */
+  initiative: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -51,6 +53,7 @@ export const DEFAULT_SETTINGS: Settings = {
   voiceLanguage: 'italian',
   immersiveLayer: 'finestra-in-fondo',
   model: '',
+  initiative: 'nessuna',
 };
 
 /** Stato dell'attività principale di Claude. */
