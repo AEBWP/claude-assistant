@@ -24,6 +24,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   if (typeof o.voiceLanguage === 'string' && /^[a-z]{2,20}$/.test(o.voiceLanguage)) s.voiceLanguage = o.voiceLanguage;
   if (o.immersiveLayer === 'finestra-in-fondo' || o.immersiveLayer === 'sfondo-desktop') s.immersiveLayer = o.immersiveLayer;
   if (typeof o.model === 'string' && /^[a-z0-9.\-[\]]{0,60}$/i.test(o.model)) s.model = o.model;
+  if (typeof o.immersiveVoice === 'boolean') s.immersiveVoice = o.immersiveVoice;
   if (typeof o.initiative === 'string') s.initiative = o.initiative.replace(/[\r\n]/g, ' ').trim().slice(0, 200);
   return s;
 }

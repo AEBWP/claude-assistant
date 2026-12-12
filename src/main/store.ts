@@ -5,6 +5,9 @@ import { applyPatch, emptyGraph, type GraphState } from '../core/graph';
 import { EMPTY_USAGE } from '../core/usage';
 import { MAX_ARTIFACTS } from '../core/artifacts';
 
+/** Risposta usata quando una scheda interattiva viene chiusa senza rispondere. */
+export const CLOSED_ANSWER = '__chiusa__';
+
 type Broadcast = (channel: string, payload: unknown) => void;
 
 export class AppStore {
@@ -22,6 +25,7 @@ export class AppStore {
   private attentions: Attention[] = [];
   graph: GraphState = emptyGraph();
   artifacts: Artifact[] = [];
+  private answerWaiters = new Map<string, (text: string) => void>();
   mode: ModeEvent = { phase: 'standard', at: 0 };
   private pending = false;
 
@@ -79,18 +83,46 @@ export class AppStore {
   }
 
   addArtifact(a: Artifact, show: boolean): void {
-    this.artifacts = [a, ...this.artifacts.filter((x) => x.id !== a.id)].slice(0, MAX_ARTIFACTS);
+    const all = [a, ...this.artifacts.filter((x) => x.id !== a.id)];
+    this.artifacts = all.slice(0, MAX_ARTIFACTS);
+    for (const old of all.slice(MAX_ARTIFACTS)) this.settleAnswer(old.id, CLOSED_ANSWER);
     const ev: ArtifactsEvent = { list: this.artifacts, focus: a.id, show };
     this.broadcast(EVENTS.artifacts, ev);
   }
 
   removeArtifact(id: string): void {
+    this.settleAnswer(id, CLOSED_ANSWER);
     this.artifacts = this.artifacts.filter((x) => x.id !== id);
     const ev: ArtifactsEvent = { list: this.artifacts, show: this.artifacts.length > 0 };
     this.broadcast(EVENTS.artifacts, ev);
   }
 
+  /** Aspetta la risposta dell'utente a una scheda interattiva. */
+  awaitAnswer(id: string, signal?: AbortSignal): Promise<string> {
+    return new Promise((resolve) => {
+      this.answerWaiters.set(id, resolve);
+      signal?.addEventListener('abort', () => this.settleAnswer(id, CLOSED_ANSWER), { once: true });
+    });
+  }
+
+  /** L'utente ha risposto da una scheda (scelta rapida o testo). */
+  answerArtifact(id: string, text: string): void {
+    const a = this.artifacts.find((x) => x.id === id);
+    if (!a?.ask || a.ask.answer != null) return;
+    a.ask = { ...a.ask, answer: text };
+    const ev: ArtifactsEvent = { list: this.artifacts, show: true };
+    this.broadcast(EVENTS.artifacts, ev);
+    this.settleAnswer(id, text);
+  }
+
+  private settleAnswer(id: string, text: string): void {
+    const w = this.answerWaiters.get(id);
+    this.answerWaiters.delete(id);
+    w?.(text);
+  }
+
   clearArtifacts(): void {
+    for (const a of this.artifacts) this.settleAnswer(a.id, CLOSED_ANSWER);
     this.artifacts = [];
     const ev: ArtifactsEvent = { list: [], show: false };
     this.broadcast(EVENTS.artifacts, ev);

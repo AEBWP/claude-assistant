@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanWhisper, commit, emptyTranscript, finalText, joinSpace, setPartial, userEdit } from '../src/core/transcript';
+import { cleanWhisper, collapseRepeats, commit, emptyTranscript, finalText, joinSpace, setPartial, userEdit } from '../src/core/transcript';
 
 describe('transcript', () => {
   it('sostituisce il testo parziale', () => {
@@ -32,5 +32,13 @@ describe('transcript', () => {
     expect(cleanWhisper('[Musica]')).toBe('');
     expect(cleanWhisper('Sottotitoli a cura di QTSS')).toBe('');
     expect(cleanWhisper('Apri il  browser')).toBe('Apri il browser');
+  });
+});
+
+describe('collapseRepeats', () => {
+  it('toglie i cicli di Whisper', () => {
+    expect(collapseRepeats('primo il mio primo il mio primo il mio primo il mio')).toBe('primo il mio');
+    expect(collapseRepeats('ok ok ok va bene')).toBe('ok va bene');
+    expect(collapseRepeats('Ciao, come stai? Bene bene.')).toBe('Ciao, come stai? Bene bene.');
   });
 });

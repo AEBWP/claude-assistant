@@ -67,7 +67,7 @@ self.onmessage = async (ev: MessageEvent) => {
   if (m.type !== 'transcribe' || !m.audio) return;
   try {
     const p = await load(m.model ?? 'base');
-    const out = await p(m.audio, { language: m.language ?? 'italian', task: 'transcribe', chunk_length_s: 30, stride_length_s: 0, max_new_tokens: 220 });
+    const out = await p(m.audio, { language: m.language ?? 'italian', task: 'transcribe', chunk_length_s: 30, stride_length_s: 0, max_new_tokens: 220, no_repeat_ngram_size: 4 });
     const text = Array.isArray(out) ? out.map((o) => o.text).join(' ') : out.text;
     self.postMessage({ type: 'result', id: m.id, text });
   } catch (e) {

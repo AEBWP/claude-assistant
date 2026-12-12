@@ -39,6 +39,8 @@ export interface Settings {
   model: string;
   /** Valore per /iniziativa dei plugin di lavoro, inviato a inizio conversazione ('' = non inviarlo). */
   initiative: string;
+  /** Modalità immersiva: clic sul nucleo = dettatura (true) o scrittura (false). */
+  immersiveVoice: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -54,6 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
   immersiveLayer: 'finestra-in-fondo',
   model: '',
   initiative: 'nessuna',
+  immersiveVoice: true,
 };
 
 /** Stato dell'attività principale di Claude. */
@@ -151,6 +154,8 @@ export interface Artifact {
   /** HTML, markdown, sorgente mermaid, testo, o data URL per le immagini. */
   content: string;
   createdAt: number;
+  /** Scheda che aspetta una risposta: chat ed eventuali scelte rapide. */
+  ask?: { options: string[]; answer?: string };
 }
 
 export type TransitionPhase = 'entering' | 'immersive' | 'exiting' | 'standard';

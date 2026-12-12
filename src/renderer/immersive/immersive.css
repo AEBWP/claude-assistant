@@ -75,3 +75,21 @@ body.imm #tools{opacity:1;pointer-events:auto}
 @keyframes tst{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%)}}
 .fly{position:fixed;z-index:90002;text-align:left;font:16px/22px var(--mono);color:#fff;text-shadow:0 0 12px var(--acc);transition:transform .7s cubic-bezier(.55,0,.9,.4),opacity .7s;pointer-events:none;overflow:hidden}
 @keyframes pulse{50%{opacity:.45}}
+
+/* scheda in primo piano a schermo intero: la chat con Claude resta sotto il documento */
+body.zoomed #under,body.zoomed #mic{z-index:150}
+/* schede interattive: chat e scelte rapide */
+.card .cft{flex:none;padding:8px 10px 10px;border-top:1px solid rgba(var(--acc-rgb),.25);background:rgba(6,12,24,.95);display:grid;gap:6px;pointer-events:auto}
+.card .copts{display:flex;gap:6px;flex-wrap:wrap}.card .copts:empty{display:none}
+.card .copts button{height:30px;padding:0 12px;border-radius:15px;border:1px solid rgba(var(--acc-rgb),.55);background:rgba(var(--acc-rgb),.14);color:#e8f6ff;font-size:12.5px;font-weight:600}
+.card .copts button:first-child{background:var(--acc);color:#001018;border-color:var(--acc)}
+.card .copts button:hover{filter:brightness(1.15)}
+.card .crow{display:flex;gap:6px;align-items:flex-end}
+.card .crow textarea{flex:1;min-height:32px;max-height:120px;resize:none;border-radius:10px;border:1px solid rgba(var(--acc-rgb),.3);background:#08101e;color:#e6f6ff;padding:6px 10px;font:13px/20px var(--font,inherit);outline:0}
+.card .crow textarea:focus{border-color:var(--acc)}
+.card .csend{height:32px;padding:0 14px;border-radius:10px;border:0;background:var(--acc);color:#001018;font-weight:600}
+.card .cdone{display:none;font:11.5px var(--mono);color:#8fe3c0}
+.card .cft.answered .cdone{display:block}.card .cft.answered .copts,.card .cft.answered .crow{opacity:.4}
+.card:not(.front):not(.zoom) .cft{pointer-events:none}
+#vbox.typing #vhint{display:none}
+#tools #tVoice[aria-pressed=false]{border-color:rgba(255,194,74,.6);color:#ffd88a}

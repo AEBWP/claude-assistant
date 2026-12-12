@@ -143,7 +143,7 @@ const islandClip = { x: 0, y: 0, width: 540, height: 230 };
   await wait(p, 1200);
   await shot(p, 'immersiva');
   const arts = [
-    { id: 'd1', title: 'Confronto voli', kind: 'markdown', content: '', createdAt: now },
+    { id: 'd1', title: 'Confronto voli', kind: 'markdown', content: '', createdAt: now, ask: { options: ['Approvo', 'Rifiuta'] } },
     { id: 'd2', title: 'Mappa hotel', kind: 'html', content: '', createdAt: now },
     { id: 'd3', title: 'Budget', kind: 'testo', content: '', createdAt: now },
   ];
@@ -151,6 +151,15 @@ const islandClip = { x: 0, y: 0, width: 540, height: 230 };
   await emit(p, 'artifacts', { list: arts, focus: 'd1', show: true });
   await wait(p, 2200);
   await shot(p, 'immersiva-documenti');
+  // passaggio del mouse: la scheda corrente si ingrandisce e le altre si aprono ai lati
+  const box = await p.locator('.card.front').boundingBox();
+  if (box) await p.mouse.move(box.x + box.width / 2, box.y + 30);
+  await wait(p, 1200);
+  await shot(p, 'immersiva-hover');
+  // schermo intero: la chat resta sotto il documento
+  await p.locator('.card.front .cx').first().click();
+  await wait(p, 1200);
+  await shot(p, 'immersiva-schermo-intero');
   await p.context().close();
 }
 

@@ -902,6 +902,98 @@ let zoom = '';
 const cw = () => (W < 600 ? 240 : 360);
 const ch = () => (W < 600 ? 330 : 460);
 
+/** Chat e scelte rapide per le schede che aspettano una risposta. */
+function makeAskFooter(a: Artifact): HTMLElement {
+  const f = document.createElement('div');
+  f.className = 'cft';
+  const opts = document.createElement('div');
+  opts.className = 'copts';
+  for (const o of a.ask?.options ?? []) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = o;
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      void api().answerArtifact(a.id, o);
+    });
+    opts.appendChild(b);
+  }
+  const row = document.createElement('div');
+  row.className = 'crow';
+  const inp = document.createElement('textarea');
+  inp.rows = 1;
+  inp.placeholder = 'Scrivi a Claude su questo documento…';
+  inp.setAttribute('aria-label', 'Risposta sul documento');
+  const send = document.createElement('button');
+  send.type = 'button';
+  send.className = 'csend';
+  send.textContent = 'Invia';
+  const submit = () => {
+    const v = inp.value.trim();
+    if (v) void api().answerArtifact(a.id, v);
+  };
+  inp.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      submit();
+    }
+  });
+  send.addEventListener('click', (e) => {
+    e.stopPropagation();
+    submit();
+  });
+  row.append(inp, send);
+  const done = document.createElement('div');
+  done.className = 'cdone';
+  f.append(opts, row, done);
+  f.addEventListener('click', (e) => e.stopPropagation());
+  f.addEventListener('dblclick', (e) => e.stopPropagation());
+  updateAskFooter(f, a);
+  return f;
+}
+
+function updateAskFooter(f: HTMLElement, a: Artifact): void {
+  const ans = a.ask?.answer;
+  f.classList.toggle('answered', ans != null);
+  (f.querySelector('.cdone') as HTMLElement).textContent = ans != null ? 'Risposta inviata: ' + ans : '';
+  f.querySelectorAll<HTMLButtonElement | HTMLTextAreaElement>('button,textarea').forEach((x) => (x.disabled = ans != null));
+}
+
+// ---- navigazione al passaggio del mouse (vista a pila) ----
+let hovering = false;
+let hoverT = 0;
+let outT = 0;
+let lastSwitch = 0;
+function hoverCard(id: string): void {
+  if (zoom || fan || !docs) return;
+  clearTimeout(outT);
+  clearTimeout(hoverT);
+  const wasHovering = hovering;
+  hovering = true;
+  if (order[0] === id) {
+    if (!wasHovering) layout();
+    return;
+  }
+  // una breve sosta evita che le schede cambino di continuo mentre si allontanano
+  const wait = Math.max(140, 450 - (performance.now() - lastSwitch));
+  hoverT = window.setTimeout(() => {
+    if (zoom || fan || !docs) return;
+    lastSwitch = performance.now();
+    bringFront(id);
+  }, wasHovering ? wait : 0);
+  if (!wasHovering) layout();
+}
+function hoverOut(): void {
+  clearTimeout(hoverT);
+  clearTimeout(outT);
+  outT = window.setTimeout(() => {
+    if (!hovering) return;
+    hovering = false;
+    layout();
+  }, 260);
+}
+
 function makeCard(a: Artifact): HTMLElement {
   const el = document.createElement('div');
   el.className = 'card';
@@ -912,6 +1004,9 @@ function makeCard(a: Artifact): HTMLElement {
   fr.title = a.title;
   fr.src = `isola-artefatto://doc/${encodeURIComponent(a.id)}`;
   el.appendChild(fr);
+  if (a.ask) el.appendChild(makeAskFooter(a));
+  el.addEventListener('pointerenter', () => hoverCard(a.id));
+  el.addEventListener('pointerleave', () => hoverOut());
   const hd = el.querySelector('.chd') as HTMLElement;
   hd.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -923,7 +1018,7 @@ function makeCard(a: Artifact): HTMLElement {
   });
   el.querySelector('.cl')!.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (zoom === a.id) zoom = '';
+    if (zoom === a.id) unzoom();
     void api().removeArtifact(a.id);
   });
   el.querySelector('.cx')!.addEventListener('click', (e) => {
@@ -940,6 +1035,10 @@ function syncCards(list: Artifact[]): void {
   for (const [id, el] of cards) if (!list.some((a) => a.id === id)) {
     el.remove();
     cards.delete(id);
+  }
+  for (const a of list) {
+    const f = cards.get(a.id)?.querySelector('.cft') as HTMLElement | null;
+    if (f) updateAskFooter(f, a);
   }
   for (const a of list) if (!cards.has(a.id)) {
     const el = makeCard(a);
@@ -986,6 +1085,7 @@ function layout(): void {
     let op = 1;
     let cwid = w;
     let chei = h;
+    let sc = 1;
     if (fan) {
       const gap = Math.min(w * 0.78, (W - w - 24) / Math.max(1, n - 1));
       const mid = (n - 1) / 2;
@@ -1002,6 +1102,21 @@ function layout(): void {
       z = 30 - d;
       dim = Math.min(0.6, d * 0.16);
       if (d > 5) op = 0;
+      if (hovering && !zoom) {
+        // la scheda corrente si ingrandisce, le altre si aprono ai lati e restano visibili
+        if (d === 0) {
+          sc = 1.08;
+          r = 0;
+          dim = 0;
+        } else {
+          const side = d % 2 ? 1 : -1;
+          const step = Math.ceil(d / 2);
+          x = side * (w * 0.3 + (step - 1) * w * 0.14);
+          y = 14 + step * 10;
+          r = side * (5 + step * 2);
+          dim = Math.min(0.45, 0.12 + step * 0.1);
+        }
+      }
     }
     let tx = cx - w / 2 + x;
     let ty = cy - h / 2 + y;
@@ -1022,7 +1137,7 @@ function layout(): void {
     el.style.setProperty('--dim', String(dim));
     el.style.opacity = String(op);
     el.style.visibility = 'visible';
-    el.style.transform = `translate(${tx}px,${ty}px) rotate(${r}deg)`;
+    el.style.transform = `translate(${tx}px,${ty}px) rotate(${r}deg)${sc !== 1 ? ` scale(${sc})` : ''}`;
     el.style.width = cwid + 'px';
     el.style.height = chei + 'px';
   });
@@ -1036,12 +1151,16 @@ function bringFront(id: string): void {
 }
 function zoomCard(id: string): void {
   if (!docs) return;
+  hovering = false;
+  clearTimeout(hoverT);
   bringFront(id);
   zoom = id;
+  document.body.classList.add('zoomed');
   layout();
 }
 function unzoom(): void {
   zoom = '';
+  document.body.classList.remove('zoomed');
   layout();
 }
 
@@ -1054,6 +1173,7 @@ function showDocs(focus?: string): void {
   }
   docs = true;
   zoom = '';
+  document.body.classList.remove('zoomed');
   document.body.classList.add('docs');
   const w = cw();
   const h = ch();
@@ -1081,7 +1201,8 @@ function hideDocs(fast: boolean): void {
   if (!docs) return;
   docs = false;
   zoom = '';
-  document.body.classList.remove('docs');
+  hovering = false;
+  document.body.classList.remove('docs', 'zoomed');
   const w = cw();
   const h = ch();
   let i = 0;
@@ -1129,17 +1250,42 @@ function sizeTa(): void {
 async function startVoice(): Promise<void> {
   if (dict.on || !immersive) return;
   say('');
-  vbox.classList.remove('paused', 'stat');
+  vbox.classList.remove('paused', 'stat', 'typing');
   vbox.classList.add('on');
   orb.setAttribute('aria-pressed', 'true');
   sizeTa();
+  if (settings.immersiveVoice === false) {
+    // riconoscimento vocale disattivato: si scrive a mano
+    vbox.classList.add('typing');
+    dict.startTyping();
+    sizeTa();
+    vta.focus();
+    return;
+  }
   await dict.start();
 }
+
+function renderVoiceBtn(): void {
+  const on = settings.immersiveVoice !== false;
+  const b = $('#tVoice');
+  b.textContent = on ? '🎤 Voce attiva' : '⌨ Solo scrittura';
+  b.setAttribute('aria-pressed', String(on));
+  b.title = on ? 'Disattiva il riconoscimento vocale' : 'Attiva il riconoscimento vocale';
+}
+
+$('#tVoice').addEventListener('click', async () => {
+  const on = settings.immersiveVoice === false;
+  settings = await api().saveSettings({ immersiveVoice: on });
+  renderVoiceBtn();
+  if (!on && dict.on && dict.mic && !dict.paused) dict.pause();
+  if (!on && dict.on) vbox.classList.add('typing');
+  toast(on ? 'Riconoscimento vocale attivo' : 'Riconoscimento vocale disattivato');
+});
 
 function cancelVoice(): void {
   if (!dict.on) return;
   dict.cancel();
-  vbox.classList.remove('on', 'paused', 'stat');
+  vbox.classList.remove('on', 'paused', 'stat', 'typing');
   vta.blur();
   orb.setAttribute('aria-pressed', 'false');
 }
@@ -1165,7 +1311,7 @@ async function sendVoice(): Promise<void> {
     }),
   );
   setTimeout(() => f.remove(), 760);
-  vbox.classList.remove('on', 'paused', 'stat');
+  vbox.classList.remove('on', 'paused', 'stat', 'typing');
   vta.blur();
   vta.value = '';
   setTimeout(() => {
@@ -1176,7 +1322,7 @@ async function sendVoice(): Promise<void> {
   await api().sendPrompt(txt);
 }
 
-const toggleVoice = () => (dict.on ? (dict.paused ? dict.resume() : void sendVoice()) : void startVoice());
+const toggleVoice = () => (dict.on ? (!dict.mic || settings.immersiveVoice === false ? void sendVoice() : dict.paused ? dict.resume() : void sendVoice()) : void startVoice());
 
 vta.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
@@ -1761,6 +1907,7 @@ let lastShownAnswer = '';
 
 function applySettings(s: Settings): void {
   settings = s;
+  renderVoiceBtn();
   theme = applyTheme(s);
   userAcc = [...theme.accent] as RGB;
   resize();

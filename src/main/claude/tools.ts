@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type * as Sdk from '@anthropic-ai/claude-agent-sdk';
 import { extOf, IMAGE_MIME, kindFromContent, kindFromPath, MAX_ARTIFACT_BYTES, normalizeKind } from '../../core/artifacts';
 import { conceptsToPatch } from '../../core/graph';
-import type { AppStore } from '../store';
+import { CLOSED_ANSWER, type AppStore } from '../store';
 import type { PermissionBroker } from '../permissionBroker';
 import type { Artifact } from '../../shared/types';
 
@@ -40,9 +40,11 @@ export function createIsolaServer(sdk: typeof Sdk, d: ToolDeps) {
       percorso: z.string().max(1024).optional().describe('Percorso di un file da mostrare'),
       contenuto: z.string().max(2_000_000).optional().describe('Contenuto da mostrare se non c\'è un file'),
       tipo: z.enum(['markdown', 'html', 'mermaid', 'immagine', 'testo']).optional().describe('Tipo del contenuto; se manca viene dedotto'),
+      attendi_risposta: z.boolean().optional().describe('true se l\'utente deve rispondere sul documento (approvare, scegliere, commentare): la scheda mostra una chat e aspetti la risposta'),
+      scelte_rapide: z.array(z.string().min(1).max(30)).max(4).optional().describe('Pulsanti di risposta rapida, es. ["Approvo", "Rifiuta"]. Solo con attendi_risposta'),
     },
-    async (args) => {
-      if (d.setupTurn?.()) {
+    async (args, extra) => {
+      if (d.setupTurn?.() && !args.attendi_risposta) {
         return text('Ora non puoi mostrare schede: l\'utente non può rispondere da un documento. Se ti serve una scelta usa chiedi_utente; altrimenti procedi senza chiedere.');
       }
       let kind = normalizeKind(args.tipo);
@@ -67,9 +69,15 @@ export function createIsolaServer(sdk: typeof Sdk, d: ToolDeps) {
         else return text('Per un\'immagine indica il percorso del file.');
       }
       const a: Artifact = { id: randomUUID(), title: args.titolo, kind, content, createdAt: Date.now() };
+      if (args.attendi_risposta) a.ask = { options: args.scelte_rapide ?? [] };
       const immersive = d.store.snapshot.immersive;
       d.store.addArtifact(a, immersive);
       if (!immersive) d.notifyArtifact(a);
+      if (a.ask) {
+        const answer = await d.store.awaitAnswer(a.id, (extra as { signal?: AbortSignal } | undefined)?.signal);
+        if (answer === CLOSED_ANSWER) return text(`L'utente ha chiuso «${a.title}» senza rispondere.`);
+        return text(`Risposta dell'utente su «${a.title}»: ${answer}`);
+      }
       return text(immersive ? `Mostrato all'utente: «${a.title}».` : `L'utente ha ricevuto un avviso per «${a.title}»; la scheda si apre quando entra in modalità immersiva.`);
     },
   );

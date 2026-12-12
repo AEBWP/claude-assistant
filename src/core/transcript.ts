@@ -62,5 +62,32 @@ export function cleanWhisper(t: string): string {
     /^\.+$/,
     /^thank you\.?$/i,
   ];
-  return junk.some((r) => r.test(s)) ? '' : s;
+  return junk.some((r) => r.test(s)) ? '' : collapseRepeats(s);
+}
+
+/**
+ * Whisper a volte entra in un ciclo e ripete la stessa frase ("primo il mio primo il mio…").
+ * Una sequenza di 1-6 parole ripetuta 3 o più volte di fila viene tenuta una volta sola.
+ */
+export function collapseRepeats(t: string): string {
+  const words = t.split(' ');
+  const norm = (w: string) => w.toLowerCase().replace(/[.,;:!?]+$/, '');
+  const out: string[] = [];
+  let i = 0;
+  while (i < words.length) {
+    let done = false;
+    for (let n = 1; n <= 6 && !done; n++) {
+      if (i + n * 3 > words.length) break;
+      const unit = words.slice(i, i + n).map(norm).join(' ');
+      let reps = 1;
+      while (i + (reps + 1) * n <= words.length && words.slice(i + reps * n, i + (reps + 1) * n).map(norm).join(' ') === unit) reps++;
+      if (reps >= 3) {
+        out.push(...words.slice(i, i + n));
+        i += reps * n;
+        done = true;
+      }
+    }
+    if (!done) out.push(words[i++]);
+  }
+  return out.join(' ');
 }
