@@ -15,6 +15,8 @@ export interface DesktopIntegration {
   attachToWallpaper(win: BrowserWindow): boolean;
   /** true se la finestra è sopra lo sfondo del desktop (null se non si sa). */
   isAboveDesktop(win: BrowserWindow): boolean | null;
+  /** Informazioni di diagnosi sulla finestra (facoltativo). */
+  debugInfo?(win: BrowserWindow): Record<string, unknown>;
   readonly native: boolean;
 }
 

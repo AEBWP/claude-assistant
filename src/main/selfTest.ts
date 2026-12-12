@@ -71,12 +71,20 @@ export async function runSelfTest(out: string, d: SelfTestDeps): Promise<void> {
     const iw = d.immersiveWindow();
     r.immersiveAboveDesktop = iw ? d.desktop.isAboveDesktop(iw) : null;
     if (iw) {
+      r.immersiveDebug = d.desktop.debugInfo?.(iw);
       r.immersiveVisibility = await iw.webContents.executeJavaScript('document.visibilityState').catch((e: unknown) => String(e));
       const img = await iw.webContents.capturePage();
       const bmp = img.toBitmap();
       let painted = 0;
       for (let i = 3; i < bmp.length; i += 4 * 16) if (bmp[i] > 0) painted++;
       r.immersivePaintedSamples = painted;
+    }
+    if (iw && process.env.ISOLA_SELFTEST_SHOTS) {
+      // prova: la stessa finestra portata in cima, per distinguere ordine Z e disegno
+      iw.moveTop();
+      await delay(600);
+      await shot('3b-in-cima').catch(() => undefined);
+      d.desktop.sendToBottom(iw);
     }
     d.setImmersive(false);
     await delay(d.exitMs() + 1000);
