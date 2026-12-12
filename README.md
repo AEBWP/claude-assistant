@@ -43,6 +43,10 @@ Su richiesta tua o proposta da Claude (te lo chiede sempre prima), le altre fine
 
 ![Documenti](docs/img/immersiva-documenti.png)
 
+Così appare su un vero Windows (foto scattata dall'autodiagnosi nella CI, con effetti ridotti):
+
+![Modalità immersiva su Windows](docs/img/windows-immersiva.jpg)
+
 ## Installazione
 
 1. Scarica `Isola-Claude-Setup-<versione>.exe` dalla pagina [Releases](https://github.com/AEBWP/claude-assistant/releases).
