@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verifica:
+    name: Lint, tipi, test e build (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  windows:
+    name: Installer Windows
+    runs-on: windows-latest
+    needs: verifica
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Crea l'installer NSIS
+        run: npm run dist:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verifica i componenti nativi nel pacchetto
+        shell: pwsh
+        run: |
+          $u = "release/win-unpacked/resources/app.asar.unpacked/node_modules"
+          if (-not (Test-Path "$u/@anthropic-ai/claude-agent-sdk-win32-x64")) { throw "Claude Code per Windows mancante" }
+          if (-not (Test-Path "$u/@koromix/koffi-win32-x64")) { throw "koffi per Windows mancante" }
+          Get-ChildItem release/*.exe | Format-Table Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Isola-Claude-Setup
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 14

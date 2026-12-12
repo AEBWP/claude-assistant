@@ -107,7 +107,7 @@ const islandClip = { x: 0, y: 0, width: 540, height: 230 };
     const ta = document.querySelector('.ptx');
     if (ta) {
       ta.value = 'Cercami i voli per Milano di venerdì mattina e confronta i prezzi';
-      ta.dispatchEvent(new Event('input'));
+      ta.dispatchEvent(new window.Event('input'));
       ta.blur();
     }
   });
