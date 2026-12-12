@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co; frame-src isola-artefatto:; worker-src 'self' blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Isola Claude · modalità immersiva</title>
+<link rel="stylesheet" href="./immersive.css">
+</head>
+<body>
+<div id="ov"><canvas id="core" aria-hidden="true"></canvas></div>
+<button id="orb" type="button" aria-pressed="false" aria-label="Parla con Claude"></button>
+<div id="mic"><span class="hint"></span></div>
+<div id="under">
+  <div id="cap" aria-live="polite"></div>
+  <div id="vbox"><textarea id="vta" rows="1" spellcheck="false" aria-label="Trascrizione modificabile" placeholder="Parla…"></textarea><div id="vhint">In pausa · parla o clicca l'orbe per riprendere · Invio invia</div><div id="vstat"></div></div>
+  <div id="ask" role="dialog" aria-live="polite"><div class="at"></div><p></p><div class="ab"></div></div>
+</div>
+<div id="tools" role="toolbar" aria-label="Modalità immersiva">
+  <button type="button" class="docs" id="tFan">Ventaglio</button>
+  <button type="button" class="docs" id="tClose">Chiudi documenti</button>
+  <button type="button" id="tNew">Nuova conversazione</button>
+  <button type="button" id="tExit">Esci · Esc</button>
+</div>
+<canvas id="xcv" aria-hidden="true"></canvas>
+<script type="module" src="./immersive.ts"></script>
+</body>
+</html>

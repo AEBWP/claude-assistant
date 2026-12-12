@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; media-src 'self' blob: mediastream:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Isola Claude</title>
+<link rel="stylesheet" href="./island.css">
+</head>
+<body>
+<div id="pill" data-size="s" role="region" aria-label="Isola Claude" title="Clic: parla · Doppio clic: immersiva">
+<div class="pbloom"></div>
+<div class="pin">
+<button class="peyes" type="button" aria-label="Claude — clic: parla, doppio clic: modalità immersiva"><canvas width="96" height="48"></canvas></button>
+<span class="isst" aria-live="polite">In attesa</span>
+<div class="pmid"><div class="pact"></div><div class="pbar"><i></i><u></u></div></div>
+<div class="pbig"><div class="isbt"></div><div class="pbd"></div><div class="pbb"></div></div>
+<div class="prec"><span class="rdot"></span><span class="ptm">00:00</span><canvas class="pwave pwL" width="72" height="26"></canvas><canvas class="pwave pwR" width="72" height="26"></canvas><textarea class="ptx" rows="1" spellcheck="false" aria-label="Trascrizione modificabile" placeholder="Parla…"></textarea><button class="psend" type="button" aria-label="Invia">✓ Invia</button><button class="pcan" type="button" aria-label="Annulla registrazione">×</button></div><div class="phint">In pausa · parla o tocca gli occhi per riprendere</div><div class="pstat"></div>
+</div>
+<div class="pglow"></div></div>
+<script type="module" src="./island.ts"></script>
+</body>
+</html>

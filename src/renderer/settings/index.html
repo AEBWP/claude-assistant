@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Impostazioni · Isola Claude</title>
+<link rel="stylesheet" href="./settings.css">
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true"><i></i><i></i></div>
+  <div><h1>Isola Claude</h1><p class="sub">Impostazioni <span id="ver"></span></p></div>
+</header>
+<main>
+  <section>
+    <h2>Accesso a Claude</h2>
+    <p class="help">L'app usa il login di Claude Code già presente sul PC (abbonamento) oppure una chiave API. La chiave è cifrata con il sistema operativo e non viene mai mostrata né registrata.</p>
+    <div class="status" id="auth"></div>
+    <div class="row">
+      <button type="button" id="login">Accedi con Claude Code…</button>
+    </div>
+    <div class="row">
+      <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Chiave API (sk-ant-…)" aria-label="Chiave API">
+      <button type="button" id="saveKey">Salva chiave</button>
+      <button type="button" id="clearKey" class="ghost">Rimuovi chiave</button>
+    </div>
+    <label class="field">Modello principale
+      <select id="model">
+        <option value="">Predefinito di Claude Code</option>
+        <option value="opus">Opus</option>
+        <option value="sonnet">Sonnet</option>
+        <option value="haiku">Haiku</option>
+      </select>
+    </label>
+  </section>
+
+  <section>
+    <h2>Permessi</h2>
+    <div id="levels" class="radios" role="radiogroup" aria-label="Livello di permesso"></div>
+    <p class="help">Le azioni pericolose (eliminazioni massive, formattazioni, registro di sistema, invio di file in rete…) chiedono sempre conferma, a qualsiasi livello. Ogni azione finisce nel registro.</p>
+    <label class="field">Cartella di lavoro
+      <span class="row"><input id="dir" type="text" readonly placeholder="Cartella utente"><button type="button" id="pick">Scegli…</button><button type="button" id="dirReset" class="ghost">Predefinita</button></span>
+    </label>
+    <p class="help">Cambiare cartella o modello avvia una nuova conversazione.</p>
+    <div class="row"><button type="button" id="log" class="ghost">Apri il registro delle azioni</button></div>
+  </section>
+
+  <section>
+    <h2>Aspetto</h2>
+    <div id="acc" class="swatches" role="radiogroup" aria-label="Colore d'accento"></div>
+    <label class="check"><input type="checkbox" id="reduced"> Effetti ridotti (meno animazioni, transizioni brevi)</label>
+    <label class="field">Modalità immersiva
+      <select id="layer">
+        <option value="finestra-in-fondo">Finestra sopra il desktop (interattiva)</option>
+        <option value="sfondo-desktop">Sfondo del desktop (solo visiva, sperimentale)</option>
+      </select>
+    </label>
+  </section>
+
+  <section>
+    <h2>Voce</h2>
+    <label class="field">Modello di trascrizione (in locale)
+      <select id="whisper">
+        <option value="base">Base · circa 80 MB, veloce</option>
+        <option value="small">Small · circa 250 MB, più preciso</option>
+      </select>
+    </label>
+    <label class="field">Lingua
+      <select id="lang">
+        <option value="italian">Italiano</option>
+        <option value="english">Inglese</option>
+        <option value="spanish">Spagnolo</option>
+        <option value="french">Francese</option>
+        <option value="german">Tedesco</option>
+      </select>
+    </label>
+    <p class="help">Il modello si scarica una sola volta al primo utilizzo; poi l'audio resta sul PC.</p>
+  </section>
+
+  <section>
+    <h2>Scorciatoie e avvio</h2>
+    <label class="field">Parla / invia <input id="hkVoice" type="text" spellcheck="false"></label>
+    <label class="field">Modalità immersiva <input id="hkImm" type="text" spellcheck="false"></label>
+    <p class="help">Formato: Control+Space, Control+Alt+I, Alt+Shift+K… Clicca il campo e premi la combinazione.</p>
+    <label class="check"><input type="checkbox" id="startup"> Avvia con Windows</label>
+  </section>
+
+  <section class="danger">
+    <div class="row">
+      <button type="button" id="newConv" class="ghost">Nuova conversazione</button>
+      <button type="button" id="quit" class="ghost">Esci dall'app</button>
+    </div>
+  </section>
+</main>
+<div id="saved" role="status" aria-live="polite"></div>
+<script type="module" src="./settings.ts"></script>
+</body>
+</html>
