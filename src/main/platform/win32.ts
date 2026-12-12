@@ -70,21 +70,36 @@ function enumWindows(): bigint[] {
   return out;
 }
 
-const DESKTOP_CLASSES = new Set(['Progman', 'WorkerW']);
+/** La finestra del desktop (sfondo e icone): Progman o il WorkerW che ospita le icone. */
+function isDesktopWindow(h: bigint): boolean {
+  const c = className(h);
+  if (c === 'Progman') return true;
+  return c === 'WorkerW' && BigInt(FindWindowExW(h, 0, 'SHELLDLL_DefView', null) as number) !== 0n;
+}
 
 /**
- * La finestra "più in fondo" che non sia il desktop: la nostra va subito sotto
- * di lei, cioè appena sopra lo sfondo e le icone. Con HWND_BOTTOM puro finirebbe
- * sotto la finestra della shell e non si vedrebbe.
+ * La finestra subito sopra il desktop nell'ordine Z: la nostra va appena sotto
+ * di lei, cioè sopra lo sfondo e sotto tutte le altre. (Con HWND_BOTTOM, o
+ * prendendo l'ultima finestra dell'elenco, finirebbe sotto il desktop e non si
+ * vedrebbe.) Restituisce 0 (HWND_TOP) se non c'è nessuna finestra sopra.
  */
 function backmostAnchor(self: bigint): bigint {
-  let last = 0n;
+  let prev = 0n;
   for (const h of enumWindows()) {
     if (h === self) continue;
-    if (DESKTOP_CLASSES.has(className(h))) continue;
-    last = h;
+    if (isDesktopWindow(h)) return prev;
+    prev = h;
   }
-  return last || BigInt(HWND_BOTTOM);
+  return BigInt(HWND_BOTTOM);
+}
+
+/** true se la finestra è sopra il desktop nell'ordine Z (per l'autodiagnosi). */
+function aboveDesktop(self: bigint): boolean {
+  for (const h of enumWindows()) {
+    if (h === self) return true;
+    if (isDesktopWindow(h)) return false;
+  }
+  return false;
 }
 
 export class Win32Desktop implements DesktopIntegration {
@@ -117,6 +132,10 @@ export class Win32Desktop implements DesktopIntegration {
         // finestra chiusa nel frattempo
       }
     }
+  }
+
+  isAboveDesktop(win: BrowserWindow): boolean | null {
+    return aboveDesktop(hwndOf(win));
   }
 
   sendToBottom(win: BrowserWindow): void {

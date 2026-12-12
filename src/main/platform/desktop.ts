@@ -13,6 +13,8 @@ export interface DesktopIntegration {
   sendToBottom(win: BrowserWindow): void;
   /** Aggancia la finestra allo sfondo del desktop (solo visiva). Restituisce false se non riesce. */
   attachToWallpaper(win: BrowserWindow): boolean;
+  /** true se la finestra è sopra lo sfondo del desktop (null se non si sa). */
+  isAboveDesktop(win: BrowserWindow): boolean | null;
   readonly native: boolean;
 }
 
@@ -26,6 +28,9 @@ class NoopDesktop implements DesktopIntegration {
   sendToBottom(): void {}
   attachToWallpaper(): boolean {
     return false;
+  }
+  isAboveDesktop(): boolean | null {
+    return null;
   }
 }
 

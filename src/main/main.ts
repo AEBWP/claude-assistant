@@ -428,6 +428,7 @@ async function start(): Promise<void> {
       encryption: encryptionAvailable,
       setImmersive,
       immersiveVisible: () => !!immersive && !immersive.isDestroyed() && immersive.isVisible(),
+      immersiveWindow: () => (immersive && !immersive.isDestroyed() ? immersive : null),
       minimizedCount: () => minimized.length,
       enterMs: () => transitionMs('entering'),
       exitMs: () => transitionMs('exiting'),

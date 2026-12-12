@@ -14,6 +14,7 @@ export interface SelfTestDeps {
   encryption(): boolean;
   setImmersive(on: boolean): void;
   immersiveVisible(): boolean;
+  immersiveWindow(): BrowserWindow | null;
   minimizedCount(): number;
   enterMs(): number;
   exitMs(): number;
@@ -67,6 +68,8 @@ export async function runSelfTest(out: string, d: SelfTestDeps): Promise<void> {
     await shot('3-immersiva').catch(() => undefined);
     r.immersiveVisible = d.immersiveVisible();
     r.minimizedOnEnter = d.minimizedCount();
+    const iw = d.immersiveWindow();
+    r.immersiveAboveDesktop = iw ? d.desktop.isAboveDesktop(iw) : null;
     d.setImmersive(false);
     await delay(d.exitMs() + 1000);
     await shot('4-dopo-uscita').catch(() => undefined);
@@ -76,7 +79,7 @@ export async function runSelfTest(out: string, d: SelfTestDeps): Promise<void> {
     errors.push(e instanceof Error ? e.stack ?? e.message : String(e));
   }
   r.errors = errors;
-  r.ok = errors.length === 0 && r.immersiveVisible === true && r.immersiveHiddenAfterExit === true && !!r.binary && !String(r.binaryVersion).startsWith('ERRORE') && (process.platform !== 'win32' || r.nativeDesktop === true);
+  r.ok = errors.length === 0 && r.immersiveVisible === true && r.immersiveHiddenAfterExit === true && !!r.binary && !String(r.binaryVersion).startsWith('ERRORE') && (process.platform !== 'win32' || (r.nativeDesktop === true && r.immersiveAboveDesktop === true));
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(r, null, 2));
   d.quit();
