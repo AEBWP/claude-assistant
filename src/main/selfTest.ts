@@ -70,6 +70,14 @@ export async function runSelfTest(out: string, d: SelfTestDeps): Promise<void> {
     r.minimizedOnEnter = d.minimizedCount();
     const iw = d.immersiveWindow();
     r.immersiveAboveDesktop = iw ? d.desktop.isAboveDesktop(iw) : null;
+    if (iw) {
+      r.immersiveVisibility = await iw.webContents.executeJavaScript('document.visibilityState').catch((e: unknown) => String(e));
+      const img = await iw.webContents.capturePage();
+      const bmp = img.toBitmap();
+      let painted = 0;
+      for (let i = 3; i < bmp.length; i += 4 * 16) if (bmp[i] > 0) painted++;
+      r.immersivePaintedSamples = painted;
+    }
     d.setImmersive(false);
     await delay(d.exitMs() + 1000);
     await shot('4-dopo-uscita').catch(() => undefined);
@@ -79,7 +87,7 @@ export async function runSelfTest(out: string, d: SelfTestDeps): Promise<void> {
     errors.push(e instanceof Error ? e.stack ?? e.message : String(e));
   }
   r.errors = errors;
-  r.ok = errors.length === 0 && r.immersiveVisible === true && r.immersiveHiddenAfterExit === true && !!r.binary && !String(r.binaryVersion).startsWith('ERRORE') && (process.platform !== 'win32' || (r.nativeDesktop === true && r.immersiveAboveDesktop === true));
+  r.ok = errors.length === 0 && r.immersiveVisible === true && Number(r.immersivePaintedSamples) > 0 && r.immersiveVisibility === 'visible' && r.immersiveHiddenAfterExit === true && !!r.binary && !String(r.binaryVersion).startsWith('ERRORE') && (process.platform !== 'win32' || (r.nativeDesktop === true && r.immersiveAboveDesktop === true));
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(r, null, 2));
   d.quit();

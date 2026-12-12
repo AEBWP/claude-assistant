@@ -21,6 +21,10 @@ const ENTER_MS = 1150;
 const EXIT_MS = 820;
 const REDUCED_MS = 250;
 
+// Su Windows Chromium smette di disegnare le finestre che ritiene coperte;
+// la finestra immersiva sta sotto tutte le altre, quindi va esclusa da questo calcolo.
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
