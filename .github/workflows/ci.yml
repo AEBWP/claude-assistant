@@ -14,8 +14,8 @@ jobs:
     name: Lint, tipi, test e build (Linux)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -30,8 +30,8 @@ jobs:
     runs-on: windows-latest
     needs: verifica
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -48,7 +48,20 @@ jobs:
           if (-not (Test-Path "$u/@anthropic-ai/claude-agent-sdk-win32-x64")) { throw "Claude Code per Windows mancante" }
           if (-not (Test-Path "$u/@koromix/koffi-win32-x64")) { throw "koffi per Windows mancante" }
           Get-ChildItem release/*.exe | Format-Table Name, Length
-      - uses: actions/upload-artifact@v4
+      - name: Autodiagnosi dell'app impacchettata
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'autodiagnosi.json'
+          $env:ISOLA_SELFTEST = $out
+          Start-Process notepad.exe -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+          $p = Start-Process -FilePath 'release/win-unpacked/Isola Claude.exe' -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "L'app non ha terminato l'autodiagnosi in tempo" }
+          if (-not (Test-Path $out)) { throw "Rapporto di autodiagnosi assente (codice di uscita $($p.ExitCode))" }
+          Get-Content $out
+          $r = Get-Content $out -Raw | ConvertFrom-Json
+          if (-not $r.ok) { throw 'Autodiagnosi fallita' }
+      - uses: actions/upload-artifact@v5
         with:
           name: Isola-Claude-Setup
           path: release/*.exe

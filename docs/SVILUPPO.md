@@ -38,7 +38,8 @@ electron-builder impacchetta `dist/` e le dipendenze; il binario di Claude Code 
 
 - `test/*.test.ts`: logica pura in `src/core` (permessi, limiti, trascrizione, thread, espressioni, grafo, artefatti).
 - Il controllo visivo verifica che le interfacce si carichino senza errori e produce le immagini del README.
-- La parte Windows (`platform/win32.ts`) e il login vanno provati a mano: vedi la lista in [DECISIONI-E-DUBBI.md](DECISIONI-E-DUBBI.md).
+- **Autodiagnosi**: con la variabile `ISOLA_SELFTEST=<file.json>` l'app si avvia, controlla l'integrazione nativa con Windows, il binario di Claude Code, la cifratura e un giro completo entrata/uscita dalla modalità immersiva, scrive il rapporto ed esce. La CI la esegue sull'app impacchettata su Windows.
+- Il resto della parte Windows (posizione dell'isola, livello della finestra immersiva) e il login vanno provati a mano: vedi la lista in [DECISIONI-E-DUBBI.md](DECISIONI-E-DUBBI.md).
 
 ## CI e rilascio
 

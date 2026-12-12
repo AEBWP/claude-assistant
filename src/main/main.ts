@@ -10,7 +10,8 @@ import { logDir } from './actionLog';
 import { claudeBinaryPath } from './claude/binary';
 import { ClaudeSession } from './claude/session';
 import { PermissionBroker } from './permissionBroker';
-import { createDesktop } from './platform/desktop';
+import { createDesktop, desktopLoadError } from './platform/desktop';
+import { runSelfTest } from './selfTest';
 import { APP_ORIGIN, handleAppProtocol, handleArtifactProtocol, registerSchemes } from './protocols';
 import { deleteApiKey, encryptionAvailable, hasApiKey, loadSettings, settingsExist, readApiKey, sanitizeSettings, saveSettings, storeApiKey } from './settings';
 import { AppStore } from './store';
@@ -416,4 +417,21 @@ async function start(): Promise<void> {
   if (!settingsExist()) setTimeout(openSettings, 800);
   // Avvio anticipato del processo di Claude Code: la prima risposta arriva prima.
   setTimeout(() => void claude.ensure().catch(() => undefined), 2500);
+  // Autodiagnosi usata dalla CI su Windows: ISOLA_SELFTEST=<file di risultato>.
+  const selfTestOut = process.env.ISOLA_SELFTEST;
+  if (selfTestOut) {
+    void runSelfTest(selfTestOut, {
+      windows,
+      desktop,
+      desktopLoadError: () => desktopLoadError,
+      binary: claudeBinaryPath,
+      encryption: encryptionAvailable,
+      setImmersive,
+      immersiveVisible: () => !!immersive && !immersive.isDestroyed() && immersive.isVisible(),
+      minimizedCount: () => minimized.length,
+      enterMs: () => transitionMs('entering'),
+      exitMs: () => transitionMs('exiting'),
+      quit,
+    });
+  }
 }

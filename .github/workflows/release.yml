@@ -19,10 +19,10 @@ jobs:
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ env.TAG }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -34,6 +34,20 @@ jobs:
         run: npm run dist:win
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Autodiagnosi dell'app impacchettata
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'autodiagnosi.json'
+          $env:ISOLA_SELFTEST = $out
+          Start-Process notepad.exe -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+          $p = Start-Process -FilePath 'release/win-unpacked/Isola Claude.exe' -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "L'app non ha terminato l'autodiagnosi in tempo" }
+          if (-not (Test-Path $out)) { throw "Rapporto di autodiagnosi assente (codice di uscita $($p.ExitCode))" }
+          Get-Content $out
+          $r = Get-Content $out -Raw | ConvertFrom-Json
+          if (-not $r.ok) { throw 'Autodiagnosi fallita' }
       - name: Calcola l'impronta SHA-256
         shell: pwsh
         run: |

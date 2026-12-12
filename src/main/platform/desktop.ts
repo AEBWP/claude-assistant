@@ -29,13 +29,17 @@ class NoopDesktop implements DesktopIntegration {
   }
 }
 
+/** Errore di caricamento dell'integrazione nativa, se c'è stato (per l'autodiagnosi). */
+export let desktopLoadError: string | null = null;
+
 export function createDesktop(): DesktopIntegration {
   if (process.platform !== 'win32') return new NoopDesktop();
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Win32Desktop } = require('./win32') as typeof import('./win32');
     return new Win32Desktop();
-  } catch {
+  } catch (e) {
+    desktopLoadError = e instanceof Error ? e.message : String(e);
     return new NoopDesktop();
   }
 }
