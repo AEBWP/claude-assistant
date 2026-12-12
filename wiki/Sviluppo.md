@@ -1,5 +1,7 @@
 # Sviluppo
 
+*[English version](Development)*
+
 ## Requisiti
 
 - Node.js 22
@@ -37,9 +39,9 @@ electron-builder impacchetta `dist/` e le dipendenze; il binario di Claude Code 
 ## Test
 
 - `test/*.test.ts`: logica pura in `src/core` (permessi, limiti, trascrizione, thread, espressioni, grafo, artefatti).
-- Il controllo visivo verifica che le interfacce si carichino senza errori e produce le immagini del README.
+- Il controllo visivo verifica che le interfacce si carichino senza errori e produce le immagini di README e wiki.
 - **Autodiagnosi**: con la variabile `ISOLA_SELFTEST=<file.json>` l'app si avvia, controlla l'integrazione nativa con Windows, il binario di Claude Code, la cifratura e un giro completo entrata/uscita dalla modalità immersiva, scrive il rapporto ed esce. La CI la esegue sull'app impacchettata su Windows.
-- Il resto della parte Windows (posizione dell'isola, livello della finestra immersiva) e il login vanno provati a mano: vedi la lista in [DECISIONI-E-DUBBI.md](DECISIONI-E-DUBBI.md).
+- Il resto della parte Windows (posizione dell'isola, livello della finestra immersiva) e il login vanno provati a mano: vedi [Decisioni](Decisioni).
 
 ## CI e rilascio
 
@@ -56,7 +58,7 @@ npm version 0.2.0 --no-git-tag-version
 git commit -am "Versione 0.2.0" && git push
 ```
 
-Il push su `main` basta: la release `v0.2.0` viene creata dal workflow. In alternativa si può spingere un tag `v0.2.0`.
+Il push su `main` basta: la release `v0.2.0` viene creata dal workflow. In alternativa si può spingere un tag `v0.2.0`. Gli utenti la installano con *Impostazioni → Aggiorna*.
 
 ## Personalizzare
 
@@ -75,5 +77,5 @@ Il push su `main` basta: la release `v0.2.0` viene creata dal workflow. In alter
 
 Su Windows in `%APPDATA%\Isola Claude\`:
 - `impostazioni.json`
-- `chiave-api.bin` (cifrata)
+- `chiave-api.bin`, `token-github.bin` (cifrati)
 - `registro\azioni.jsonl`

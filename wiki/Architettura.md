@@ -1,5 +1,7 @@
 # Architettura
 
+*[English version](Architecture)*
+
 Isola Claude è un'app **Electron** scritta in **TypeScript**. Il processo principale (Node) parla con Claude tramite l'**Agent SDK** di Claude Code; tre finestre web, isolate, disegnano l'interfaccia.
 
 ```
@@ -40,13 +42,14 @@ Isola Claude è un'app **Electron** scritta in **TypeScript**. Il processo princ
 
 Opzioni principali:
 - `systemPrompt`: preset `claude_code` più un'aggiunta in italiano (`prompt.ts`) che spiega le due modalità e gli strumenti dell'isola.
-- `settingSources: []`: non vengono caricati CLAUDE.md e impostazioni personali, così il comportamento è prevedibile.
+- `settingSources: ['user', 'project', 'local']`: impostazioni di Claude Code come nella CLI (env, `apiKeyHelper`, plugin). Senza chiave API dell'app si aggiungono le variabili di `claudeCode.environmentVariables` del settings.json di VS Code (`src/core/workEnv.ts`).
+- `/iniziativa`: se un plugin offre il comando, a inizio conversazione viene inviato in un turno nascosto (la sua risposta non viene mostrata).
 - `agents`: tre sotto-agenti (`ricerca`, `esecutore`, `esperto`) per i lavori in parallelo; ognuno diventa un satellite nella modalità immersiva.
 - `mcpServers.isola`: strumenti in-process (`tools.ts`):
-  - `mostra_artefatto`: mostra un file o un contenuto come scheda.
+  - `mostra_artefatto`: mostra un file o un contenuto come scheda. Con `attendi_risposta` (e `scelte_rapide`) la scheda ha chat e pulsanti e lo strumento aspetta la risposta (`AppStore.awaitAnswer`).
   - `aggiungi_concetti`: fa crescere il grafo.
   - `richiedi_modalita_immersiva`: chiede all'utente di entrare in immersiva.
-  - `chiedi_utente`: domanda con risposte proposte (sostituisce `AskUserQuestion`).
+  - `chiedi_utente`: domanda con risposte proposte (sostituisce `AskUserQuestion`); con meno di 4 opzioni aggiunge "Scrivo io".
 - `includePartialMessages`: per sapere subito quando pensa e quando scrive.
 
 I messaggi dell'SDK vengono tradotti in stato: attività (pensa, lavora, parla), riga d'azione, avanzamento (dalla lista `TodoWrite`), thread (`task_started` / `task_progress` / `task_notification`), contesto (`getContextUsage`) e limiti d'uso (API di utilizzo dell'abbonamento quando disponibile, altrimenti gli eventi `rate_limit_event`, marcati "≈").
@@ -77,10 +80,24 @@ Su Windows (`platform/win32.ts`, con `koffi`):
 - Chromium non deve considerarla "coperta" (`CalculateNativeWinOcclusion` disattivato), altrimenti smette di disegnarla;
 - in alternativa (impostazione "Sfondo del desktop", sperimentale) si aggancia al `WorkerW` dello sfondo: solo visiva, non cliccabile.
 
+## Risposte
+
+A fine turno `onAnswer` riceve anche se nel turno è comparsa una nuova scheda. In modalità immersiva: se sì non mostra altro; altrimenti testo lungo → scheda, testo breve → `caption` (messaggio temporaneo sotto il nucleo). In modalità standard l'isola mostra l'anteprima.
+
 ## Artefatti
 
 Gli artefatti vengono serviti da `isola-artefatto://doc/<id>` con una propria **CSP senza rete** e mostrati in iframe `sandbox="allow-scripts"` (senza `allow-same-origin`): possono eseguire script propri (grafici, mermaid) ma non vedere l'app né Internet. Markdown passa da `marked`, mermaid usa una copia locale della libreria.
 
 ## Voce
 
-Whisper gira **in locale** in un worker (`transformers.js` + ONNX Runtime in WebAssembly, modello quantizzato `whisper-base` o `whisper-small`). L'audio a 16 kHz viene ritrascritto ogni 1,2 s; il pezzo si chiude dopo 1,3 s di silenzio o 25 s. Il modello viene scaricato da huggingface.co al primo uso e conservato nella cache del browser dell'app (`app://` è un contesto sicuro).
+Whisper gira **in locale** in un worker (`transformers.js` + ONNX Runtime, modello `whisper-base` o `whisper-small`):
+- **WebGPU** se disponibile (encoder fp32, decoder q4, con un'esecuzione a vuoto per compilare gli shader); altrimenti **WebAssembly** quantizzato q8, con più thread quando la pagina è isolata (COOP/COEP);
+- il testo provvisorio viene ricalcolato al massimo ogni 0,4 s, ma mai più spesso di quanto è durata l'ultima trascrizione, così la conferma finale non resta in coda;
+- il pezzo si chiude dopo 0,9 s di silenzio o 25 s;
+- i cicli tipici di Whisper ("primo il mio primo il mio…") vengono compressi (`collapseRepeats`, più `no_repeat_ngram_size`).
+
+Il modello viene scaricato da huggingface.co al primo uso e conservato nella cache dell'app.
+
+## Aggiornamenti
+
+`src/main/updater.ts`: legge l'ultima release dall'API di GitHub (senza token, poi con il token salvato, poi con `gh auth token`), scarica `SHA256SUMS.txt` e l'installer, verifica l'impronta e avvia l'installer NSIS con `/S --updated --force-run`.

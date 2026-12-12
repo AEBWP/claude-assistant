@@ -1,4 +1,6 @@
-# Decisioni e dubbi
+# Decisioni
+
+*[English version](Decisions)*
 
 L'app è stata costruita in autonomia seguendo il prototipo e le regole decise insieme. Quando c'era un dubbio ho scelto la soluzione che mi sembrava migliore: qui sotto le trovi tutte, così puoi cambiarle.
 
@@ -34,8 +36,9 @@ Queste parti non si potevano provare nell'ambiente di sviluppo (Linux, senza un 
 - **Documenti in modalità standard**: se Claude mostra un documento mentre sei in modalità standard, l'isola lo annuncia (Apri / Dopo, 15 secondi) invece di aprire tutto lo schermo.
 
 ### Claude
-- **Una conversazione continua** finché non scegli "Nuova conversazione". Cambiare cartella di lavoro o modello ne avvia una nuova.
-- **Impostazioni personali di Claude Code non caricate** (`CLAUDE.md`, permessi salvati): l'app ha regole proprie, prevedibili.
+- **Una conversazione continua** finché non scegli "Nuova conversazione" dal menu dell'icona. Cambiare cartella di lavoro, modello o iniziativa ne avvia una nuova.
+- **Impostazioni di Claude Code caricate come nella CLI** (dalla 0.1.1): servono per le installazioni di lavoro (chiave aziendale, plugin, `/iniziativa`). Le regole sulle azioni pericolose dell'app valgono comunque.
+- **Risposte**: o una scheda o un messaggio breve, mai entrambi.
 - **"Consenti sempre"** vale solo per la conversazione in corso e non viene mai offerto per le azioni pericolose.
 - **Domande**: lo strumento `AskUserQuestion` è disattivato e sostituito da `chiedi_utente`, che mostra le risposte come pulsanti nell'isola.
 - **Sotto-agenti**: `ricerca` (Sonnet), `esecutore` (Haiku), `esperto` (Opus). Claude decide quando usarli.
@@ -45,12 +48,13 @@ Queste parti non si potevano provare nell'ambiente di sviluppo (Linux, senza un 
 - **Nessun costo in euro/dollari**, come richiesto.
 
 ### Isola
+- **Scrittura di default** (dalla 0.1.3): il clic apre la casella; la dettatura si accende con 🎤. In modalità immersiva la voce è attiva di default ma si può spegnere.
 - Sotto i 30 secondi di inattività gli occhi restano svegli; poi dormono finché non muovi il mouse vicino o succede qualcosa.
 - I riquadri informativi (risposta pronta, completato) si chiudono dopo 8 secondi; permessi e domande restano finché non rispondi.
 - **Esc** nell'isola funziona solo quando l'isola ha il focus (per esempio dopo un clic). La scorciatoia globale non ruba il focus al programma che stai usando.
 
 ### Voce
-- Whisper in locale, modello `base` di default (`small` più preciso ma più pesante, nelle impostazioni).
+- Whisper in locale, modello `base` di default (`small` più preciso ma più pesante, nelle impostazioni). WebGPU quando c'è, altrimenti CPU.
 - Ogni finestra (isola e immersiva) carica il proprio modello quando serve: la prima volta in immersiva c'è un breve caricamento in più.
 - Il modello si scarica da huggingface.co: se la rete aziendale lo blocca, la voce mostra "Riconoscimento vocale non disponibile · scrivi il testo" e si può scrivere a mano nella stessa casella.
 
@@ -59,12 +63,13 @@ Queste parti non si potevano provare nell'ambiente di sviluppo (Linux, senza un 
 - **Avvio con Windows**: disattivato di default.
 - **Lingua**: interfaccia e istruzioni a Claude in italiano.
 - **Installer**: NSIS per utente (non serve essere amministratore), con scelta della cartella.
+- **Aggiornamenti**: dal pulsante *Aggiorna* nelle Impostazioni, con verifica dell'impronta SHA-256.
 
 ## Limiti noti
 
 - Un solo monitor: isola e immersiva usano il monitor principale.
 - Mentre l'immersiva è attiva le icone del desktop sono coperte.
-- Le regole sulle azioni pericolose sono espressioni regolari: comandi molto offuscati potrebbero sfuggire (vedi [SICUREZZA.md](SICUREZZA.md)).
+- Le regole sulle azioni pericolose sono espressioni regolari: comandi molto offuscati potrebbero sfuggire (vedi [Sicurezza](Sicurezza)).
 - macOS e Linux: l'app parte, ma senza riduzione delle finestre né livello desktop.
 
 ## Idee per dopo
@@ -73,3 +78,4 @@ Queste parti non si potevano provare nell'ambiente di sviluppo (Linux, senza un 
 - Dettatura con parola di attivazione ("Ehi Claude").
 - Cronologia delle conversazioni.
 - Firma digitale dell'installer.
+- Valore esatto di "nessuna iniziativa" per il plugin di lavoro: da confermare.
