@@ -347,18 +347,20 @@ function expr(t: number): Expression {
 }
 
 // ---------- bordo gommoso all'hover ----------
-const G = { on: false, inT: -9, outT: -9, live: false };
+const G = { inT: -9, x: 0.5, live: false };
 const BR: Record<string, number> = { s: 14, m: 26, l: 28 };
-/** L'isola non si muove: solo i raggi degli angoli in basso oscillano come gomma. */
+/** Un'onda che parte dal punto in cui entra il mouse: veloce all'inizio, poi rallenta e si ferma. */
+function goo(side: number, t: number): number {
+  const d = Math.abs(G.x - side);
+  const tau = t - G.inT - d * 0.16;
+  if (tau < 0) return 0;
+  const a = (1 - 0.55 * d) * Math.exp(-tau * 2.4);
+  const ph = 2 * Math.PI * (0.9 * tau + (4.2 * (1 - Math.exp(-1.8 * tau))) / 1.8);
+  return a * Math.sin(ph);
+}
 function gooTick(t: number): void {
-  const still = theme.reduced || X.x > 0;
-  let a = 0;
-  if (!still) {
-    if (G.on) a = 0.6 + 0.8 * Math.exp(-(t - G.inT) * 1.6);
-    else a = (0.6 + 0.8 * Math.exp(-(G.outT - G.inT) * 1.6)) * Math.exp(-(t - G.outT) * 3.5);
-    a *= Math.min(1, (t - G.inT) / 0.12);
-  }
-  if (a < 0.015) {
+  const age = t - G.inT;
+  if (theme.reduced || X.x > 0 || age > 2.2) {
     if (G.live) {
       G.live = false;
       pill.classList.remove('goo');
@@ -371,11 +373,12 @@ function gooTick(t: number): void {
     pill.classList.add('goo');
   }
   const br = pill.classList.contains('rec') ? 26 : pill.classList.contains('sent') ? 24 : BR[ist.size] ?? 14;
-  const w = (f: number, p: number) => Math.sin(t * f + p);
-  const rxL = br * (1 + a * (0.55 * w(3.1, 0) + 0.25 * w(5.3, 1.3)));
-  const rxR = br * (1 + a * (0.55 * w(2.7, 2.1) + 0.25 * w(4.9, 0.4)));
-  const ryL = br * (1 - a * 0.14 * (1 + w(3.7, 0.8)));
-  const ryR = br * (1 - a * 0.14 * (1 + w(3.3, 2.6)));
+  const l = goo(0, t);
+  const r = goo(1, t);
+  const rxL = br * (1 + 0.75 * l);
+  const rxR = br * (1 + 0.75 * r);
+  const ryL = br * (1 - 0.2 * Math.abs(l));
+  const ryR = br * (1 - 0.2 * Math.abs(r));
   pill.style.borderRadius = `0 0 ${rxR.toFixed(1)}px ${rxL.toFixed(1)}px / 0 0 ${ryR.toFixed(1)}px ${ryL.toFixed(1)}px`;
 }
 
@@ -759,17 +762,16 @@ window.addEventListener('blur', collapseIfEmpty);
 document.addEventListener('pointerdown', (e) => {
   if (!pill.contains(e.target as Node)) collapseIfEmpty();
 });
-pill.addEventListener('pointerenter', () => {
+pill.addEventListener('pointerenter', (e) => {
   ist.hov = Infinity;
   api().islandMouse(true);
+  const r = pill.getBoundingClientRect();
+  G.x = r.width > 0 ? Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) : 0.5;
   G.inT = now();
-  G.on = true;
 });
 pill.addEventListener('pointerleave', () => {
   ist.hov = now() + 0.7;
   api().islandMouse(false);
-  G.outT = now();
-  G.on = false;
 });
 const busyTarget = (e: Event) => !!(e.target as HTMLElement).closest('.psend,.pcan,.pmic,.ptx,.pbb');
 pill.addEventListener('click', (e) => {
