@@ -17,7 +17,7 @@ describe('island', () => {
     expect(sizeFor(base, 'idle')).toBe('s');
     expect(sizeFor({ ...base, activity: 'lavora' }, 'work')).toBe('m');
     expect(sizeFor({ ...base, attention: 'domanda' }, 'ask')).toBe('l');
-    expect(sizeFor({ ...base, hovered: true }, 'idle')).toBe('m');
+    expect(sizeFor({ ...base, hovered: true }, 'idle')).toBe('s');
   });
   it('nessun bagliore mentre lavora', () => {
     expect(glowFor('work', 0)).toBe('');

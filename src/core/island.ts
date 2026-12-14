@@ -46,7 +46,7 @@ export function expressionFor(i: IslandInput): Expression {
 export function sizeFor(i: IslandInput, expr: Expression): IslandSize {
   if (i.transitioning) return 's';
   if (i.attention) return 'l';
-  if (i.activity === 'lavora' || i.activity === 'parla' || i.hovered || expr === 'err' || (expr === 'done' && i.doneActive)) return 'm';
+  if (i.activity === 'lavora' || i.activity === 'parla' || expr === 'err' || (expr === 'done' && i.doneActive)) return 'm';
   return 's';
 }
 

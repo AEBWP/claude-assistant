@@ -271,11 +271,6 @@ $('.psend').addEventListener('click', (e) => {
   e.stopPropagation();
   void sendVoice();
 });
-$('.pimm').addEventListener('click', (e) => {
-  e.stopPropagation();
-  cancelVoice();
-  void api().setImmersive(true);
-});
 $('.pmic').addEventListener('click', (e) => {
   e.stopPropagation();
   void micToggle();
@@ -718,16 +713,36 @@ function onMode(m: ModeEvent): void {
 // ---------- input ----------
 
 let clickT = 0;
+let hovering = false;
+let collapseT = 0;
+/** Standard: se non ho scritto né dettato nulla e tolgo hover o focus, la casella si richiude. */
+function scheduleCollapse(): void {
+  clearTimeout(collapseT);
+  collapseT = window.setTimeout(() => {
+    if (!dict.on || dict.mic || !pill.classList.contains('typing') || ptx.value.trim() !== '') return;
+    if (!hovering || document.activeElement !== ptx) cancelVoice();
+  }, 700);
+}
 pill.addEventListener('pointerenter', () => {
+  hovering = true;
   ist.hov = Infinity;
   E.hoverT = now();
   api().islandMouse(true);
+  if (X.x === 0 && !dict.on && !attention && ist.size === 's') {
+    pill.classList.remove('wig');
+    void pill.offsetWidth;
+    pill.classList.add('wig');
+  }
 });
+pill.addEventListener('animationend', () => pill.classList.remove('wig'));
 pill.addEventListener('pointerleave', () => {
+  hovering = false;
   ist.hov = now() + 0.7;
   api().islandMouse(false);
+  scheduleCollapse();
 });
-const busyTarget = (e: Event) => !!(e.target as HTMLElement).closest('.psend,.pcan,.pmic,.pimm,.ptx,.pbb');
+ptx.addEventListener('blur', scheduleCollapse);
+const busyTarget = (e: Event) => !!(e.target as HTMLElement).closest('.psend,.pcan,.pmic,.ptx,.pbb');
 pill.addEventListener('click', (e) => {
   if (X.x > 0 || busyTarget(e)) return;
   if (attention && !snap.immersive) return;
