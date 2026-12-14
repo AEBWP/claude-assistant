@@ -1,6 +1,6 @@
 {
   "name": "claude-assistant",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "description": "Dynamic island per Windows 11 che fa da interfaccia a Claude Code, con modalità immersiva.",
   "main": "dist/main/main.js",
   "scripts": {

@@ -158,16 +158,6 @@ const dict = new Dictation(
   () => ({ language: settings.voiceLanguage, model: settings.whisperModel }),
 );
 
-const measure = document.createElement('canvas').getContext('2d')!;
-/** Larghezza della casella: compatta all'apertura, si allarga con la riga più lunga. */
-function composerWidth(): number {
-  const max = Math.min(480, window.innerWidth * 0.94);
-  const min = pill.classList.contains('typing') ? 240 : 320;
-  measure.font = getComputedStyle(ptx).font;
-  const longest = Math.max(0, ...ptx.value.split('\n').map((l) => measure.measureText(l).width));
-  return Math.round(Math.min(max, Math.max(min, longest + 18 + 48 + 8)));
-}
-
 function sizeTa(): void {
   const max = 160;
   ptx.style.height = 'auto';
@@ -177,8 +167,7 @@ function sizeTa(): void {
   if (!dict.paused && ptx !== document.activeElement) ptx.scrollTop = ptx.scrollHeight;
   ptx.classList.toggle('fade', sh > max && ptx.scrollTop > 2);
   const extra = (dict.paused && dict.mic) || pill.classList.contains('stat') ? 16 : 0;
-  pill.style.setProperty('--rh', 32 + h + 12 + extra + 'px');
-  pill.style.setProperty('--rw', composerWidth() + 'px');
+  pill.style.setProperty('--rh', 40 + h + 12 + extra + 'px');
 }
 
 async function startVoice(): Promise<void> {
@@ -357,6 +346,39 @@ function expr(t: number): Expression {
   });
 }
 
+// ---------- bordo gommoso all'hover ----------
+const G = { on: false, inT: -9, outT: -9, live: false };
+const BR: Record<string, number> = { s: 14, m: 26, l: 28 };
+/** L'isola non si muove: solo i raggi degli angoli in basso oscillano come gomma. */
+function gooTick(t: number): void {
+  const still = theme.reduced || X.x > 0;
+  let a = 0;
+  if (!still) {
+    if (G.on) a = 0.6 + 0.8 * Math.exp(-(t - G.inT) * 1.6);
+    else a = (0.6 + 0.8 * Math.exp(-(G.outT - G.inT) * 1.6)) * Math.exp(-(t - G.outT) * 3.5);
+    a *= Math.min(1, (t - G.inT) / 0.12);
+  }
+  if (a < 0.015) {
+    if (G.live) {
+      G.live = false;
+      pill.classList.remove('goo');
+      pill.style.borderRadius = '';
+    }
+    return;
+  }
+  if (!G.live) {
+    G.live = true;
+    pill.classList.add('goo');
+  }
+  const br = pill.classList.contains('rec') ? 26 : pill.classList.contains('sent') ? 24 : BR[ist.size] ?? 14;
+  const w = (f: number, p: number) => Math.sin(t * f + p);
+  const rxL = br * (1 + a * (0.55 * w(3.1, 0) + 0.25 * w(5.3, 1.3)));
+  const rxR = br * (1 + a * (0.55 * w(2.7, 2.1) + 0.25 * w(4.9, 0.4)));
+  const ryL = br * (1 - a * 0.14 * (1 + w(3.7, 0.8)));
+  const ryR = br * (1 - a * 0.14 * (1 + w(3.3, 2.6)));
+  pill.style.borderRadius = `0 0 ${rxR.toFixed(1)}px ${rxL.toFixed(1)}px / 0 0 ${ryR.toFixed(1)}px ${ryL.toFixed(1)}px`;
+}
+
 function loop(ts: number): void {
   const dt = Math.min(0.05, (ts - ist.last) / 1000 || 0.016);
   ist.last = ts;
@@ -520,6 +542,7 @@ function loop(ts: number): void {
   E.bnc = ex === 'ask' && !rd && ph < 0.5 ? Math.sin((ph / 0.5) * Math.PI) * 3.5 : 0;
   E.amp += ((ex === 'listen' && !dict.paused ? dict.amp : 0) - E.amp) * (1 - Math.exp(-dt * 18));
   if (gl === 'listen') pill.style.setProperty('--gamp', E.amp.toFixed(3));
+  gooTick(t);
   drawEyes(t, ex, age);
   if (dict.on) drawWave(t);
   requestAnimationFrame(loop);
@@ -739,12 +762,14 @@ document.addEventListener('pointerdown', (e) => {
 pill.addEventListener('pointerenter', () => {
   ist.hov = Infinity;
   api().islandMouse(true);
-  pill.classList.toggle('goo', X.x === 0);
+  G.inT = now();
+  G.on = true;
 });
 pill.addEventListener('pointerleave', () => {
   ist.hov = now() + 0.7;
   api().islandMouse(false);
-  pill.classList.remove('goo');
+  G.outT = now();
+  G.on = false;
 });
 const busyTarget = (e: Event) => !!(e.target as HTMLElement).closest('.psend,.pcan,.pmic,.ptx,.pbb');
 pill.addEventListener('click', (e) => {
@@ -812,7 +837,3 @@ async function init(): Promise<void> {
 
 void init();
 
-// la larghezza della casella cambia con una transizione: a fine corsa si ricalcola l'altezza
-pill.addEventListener('transitionend', (e) => {
-  if (e.target === pill && e.propertyName === 'width' && pill.classList.contains('rec')) sizeTa();
-});

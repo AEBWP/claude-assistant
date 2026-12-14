@@ -96,20 +96,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ptm{display:none!important}
 .ptx{right:48px!important}
 
-/* hover: l'isola resta ferma, solo il bordo ondeggia in modo gommoso */
-#pill{--br:14px}
-#pill[data-size=m],#pill.rec{--br:26px}#pill[data-size=l]{--br:28px}#pill.sent{--br:24px}
-@keyframes goo{
-0%,100%{border-radius:0 0 var(--br) var(--br)/0 0 var(--br) var(--br)}
-22%{border-radius:0 0 calc(var(--br) + 4px) calc(var(--br) - 3px)/0 0 calc(var(--br) - 2px) calc(var(--br) + 3px)}
-47%{border-radius:0 0 calc(var(--br) - 3px) calc(var(--br) + 4px)/0 0 calc(var(--br) + 3px) calc(var(--br) - 2px)}
-73%{border-radius:0 0 calc(var(--br) + 2px) calc(var(--br) + 1px)/0 0 calc(var(--br) - 3px) calc(var(--br) + 2px)}}
-#pill.goo{animation:goo 2.6s cubic-bezier(.45,.05,.55,.95) infinite}
-.reduced #pill.goo{animation:none}
+/* hover: l'isola resta ferma, il bordo ondeggia (raggi animati da island.ts) */
+#pill.goo{transition:top .7s cubic-bezier(.65,0,.25,1),transform .5s,opacity .45s,width .6s cubic-bezier(.34,1.5,.64,1),height .6s cubic-bezier(.34,1.5,.64,1)}
 
-/* casella di scrittura compatta: cresce in larghezza col testo, poi in altezza */
-#pill.rec{width:var(--rw,240px)}
-#pill.rec .peyes{top:4px}
-#pill.rec .ptx{top:32px}
-#pill.rec .pcan{top:4px;width:24px;height:24px;font-size:15px}
-#pill.rec .psend{bottom:6px}
+/* un filo di luce sul bordo, così l'ondeggiare si vede anche su sfondi scuri */
+.pin{transition:box-shadow .5s}
+#pill.goo .pin{box-shadow:inset 0 0 0 1px rgba(var(--acc-rgb),.38),inset 0 -3px 8px rgba(var(--acc-rgb),.16)}
+
+/* apertura della casella: il contenuto entra in dissolvenza mentre l'isola si allarga */
+@keyframes recin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+#pill.rec .prec{animation:recin .38s .14s cubic-bezier(.2,.7,.3,1) both}
+.reduced #pill.rec .prec{animation:none}

@@ -101,6 +101,15 @@ const islandClip = { x: 0, y: 0, width: 540, height: 230 };
   await shot(p, 'isola-risposta', islandClip);
   await emit(p, 'attention', { current: null, all: [] });
   await wait(p, 600);
+  await wait(p, 3500);
+  // hover: l'isola resta ferma, il bordo ondeggia
+  await p.hover('#pill');
+  await wait(p, 350);
+  await shot(p, 'isola-hover-1', islandClip);
+  await wait(p, 600);
+  await shot(p, 'isola-hover-2', islandClip);
+  await p.mouse.move(5, 400);
+  await wait(p, 900);
   // modalità standard: un clic apre la scrittura manuale
   await p.click('.peyes');
   await wait(p, 700);
