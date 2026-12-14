@@ -43,7 +43,7 @@ Una piccola "tacca" nera in alto al centro dello schermo, con due occhi che segu
 **Comandi**
 
 - **Clic** sull'isola: si apre la casella per scrivere a Claude. **Invio** invia, **Maiusc+Invio** va a capo, **Esc** chiude.
-- Passando il mouse l'isola fa solo un leggero tremolio. Se apri la casella e non scrivi né detti nulla, si richiude da sola quando togli il mouse o il focus.
+- Passando il mouse l'isola resta ferma e solo il bordo ondeggia leggermente, in modo gommoso. La casella di scrittura si apre piccola e si allarga (poi si allunga) man mano che scrivi. Se è vuota si richiude da sola solo quando clicchi fuori dall'isola.
 - **🎤** (in alto a sinistra nella casella): accende la dettatura. Il testo dettato si aggiunge a quello già scritto; puoi correggerlo con la tastiera (la dettatura si mette in pausa) e riprendere.
 - **➤** (in basso a destra nella casella) o **Invio**: invia.
 - **Doppio clic** sull'isola: modalità immersiva.

@@ -90,7 +90,6 @@ const E = {
   nextIdle: 0,
   beh: null as Beh | null,
   bk: 0,
-  hoverT: -9,
   popT: -9,
   gl: 0,
   lastAct: '',
@@ -159,6 +158,16 @@ const dict = new Dictation(
   () => ({ language: settings.voiceLanguage, model: settings.whisperModel }),
 );
 
+const measure = document.createElement('canvas').getContext('2d')!;
+/** Larghezza della casella: compatta all'apertura, si allarga con la riga più lunga. */
+function composerWidth(): number {
+  const max = Math.min(480, window.innerWidth * 0.94);
+  const min = pill.classList.contains('typing') ? 240 : 320;
+  measure.font = getComputedStyle(ptx).font;
+  const longest = Math.max(0, ...ptx.value.split('\n').map((l) => measure.measureText(l).width));
+  return Math.round(Math.min(max, Math.max(min, longest + 18 + 48 + 8)));
+}
+
 function sizeTa(): void {
   const max = 160;
   ptx.style.height = 'auto';
@@ -168,7 +177,8 @@ function sizeTa(): void {
   if (!dict.paused && ptx !== document.activeElement) ptx.scrollTop = ptx.scrollHeight;
   ptx.classList.toggle('fade', sh > max && ptx.scrollTop > 2);
   const extra = (dict.paused && dict.mic) || pill.classList.contains('stat') ? 16 : 0;
-  pill.style.setProperty('--rh', 40 + h + 12 + extra + 'px');
+  pill.style.setProperty('--rh', 32 + h + 12 + extra + 'px');
+  pill.style.setProperty('--rw', composerWidth() + 'px');
 }
 
 async function startVoice(): Promise<void> {
@@ -200,6 +210,7 @@ async function micToggle(): Promise<void> {
   if (!dict.on) return void startVoice();
   if (!dict.mic) {
     pill.classList.remove('typing');
+    sizeTa();
     await dict.startMic();
   } else if (dict.paused) dict.resume();
   else dict.pause();
@@ -500,11 +511,10 @@ function loop(ts: number): void {
   E.bh = (1 - bl * 0.93) * (bu > 0.55 && bu < 1 && !rd ? 1 + 0.07 * Math.sin(((bu - 0.55) / 0.45) * Math.PI) : 1);
   E.bw = rd ? 1 : 1 + bl * 0.22;
   // reazioni: passaggio del mouse, sorpresa all'ascolto, scossa d'errore, rimbalzo della domanda
-  const hv = rd || ex !== 'idle' ? 0 : Math.max(0, 1 - (t - E.hoverT) / 1.1) * Math.min(1, (t - E.hoverT) / 0.1);
-  const pa = t - E.popT;
+    const pa = t - E.popT;
   const pop = rd || pa > 0.8 ? 0 : Math.exp(-pa * 5.5) * Math.cos(pa * 12);
-  E.fw = (1 + 0.12 * hv) * (1 + 0.35 * pop);
-  E.fh = (1 - 0.15 * hv) * (1 + 0.42 * pop) * (1 - bsq);
+  E.fw = 1 + 0.35 * pop;
+  E.fh = (1 + 0.42 * pop) * (1 - bsq);
   E.shx = ex === 'err' && !rd && age < 1.3 ? Math.sin(age * 55) * 3.5 * Math.exp(-age * 3.2) : 0;
   const ph = (t - E.x0) % 2.2;
   E.bnc = ex === 'ask' && !rd && ph < 0.5 ? Math.sin((ph / 0.5) * Math.PI) * 3.5 : 0;
@@ -713,35 +723,29 @@ function onMode(m: ModeEvent): void {
 // ---------- input ----------
 
 let clickT = 0;
-let hovering = false;
 let collapseT = 0;
-/** Standard: se non ho scritto né dettato nulla e tolgo hover o focus, la casella si richiude. */
-function scheduleCollapse(): void {
+/** Standard: la casella vuota si richiude solo con un clic fuori dall'isola. */
+function collapseIfEmpty(): void {
   clearTimeout(collapseT);
   collapseT = window.setTimeout(() => {
     if (!dict.on || dict.mic || !pill.classList.contains('typing') || ptx.value.trim() !== '') return;
-    if (!hovering || document.activeElement !== ptx) cancelVoice();
-  }, 700);
+    cancelVoice();
+  }, 120);
 }
-pill.addEventListener('pointerenter', () => {
-  hovering = true;
-  ist.hov = Infinity;
-  E.hoverT = now();
-  api().islandMouse(true);
-  if (X.x === 0 && !dict.on && !attention && ist.size === 's') {
-    pill.classList.remove('wig');
-    void pill.offsetWidth;
-    pill.classList.add('wig');
-  }
+window.addEventListener('blur', collapseIfEmpty);
+document.addEventListener('pointerdown', (e) => {
+  if (!pill.contains(e.target as Node)) collapseIfEmpty();
 });
-pill.addEventListener('animationend', () => pill.classList.remove('wig'));
+pill.addEventListener('pointerenter', () => {
+  ist.hov = Infinity;
+  api().islandMouse(true);
+  pill.classList.toggle('goo', X.x === 0);
+});
 pill.addEventListener('pointerleave', () => {
-  hovering = false;
   ist.hov = now() + 0.7;
   api().islandMouse(false);
-  scheduleCollapse();
+  pill.classList.remove('goo');
 });
-ptx.addEventListener('blur', scheduleCollapse);
 const busyTarget = (e: Event) => !!(e.target as HTMLElement).closest('.psend,.pcan,.pmic,.ptx,.pbb');
 pill.addEventListener('click', (e) => {
   if (X.x > 0 || busyTarget(e)) return;
@@ -807,3 +811,8 @@ async function init(): Promise<void> {
 }
 
 void init();
+
+// la larghezza della casella cambia con una transizione: a fine corsa si ricalcola l'altezza
+pill.addEventListener('transitionend', (e) => {
+  if (e.target === pill && e.propertyName === 'width' && pill.classList.contains('rec')) sizeTa();
+});
