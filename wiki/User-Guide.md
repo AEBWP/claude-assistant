@@ -45,8 +45,10 @@ A small black notch at the top centre of the screen, with two eyes that follow t
 **Controls**
 
 - **Click** the island: opens the box to type to Claude. **Enter** sends, **Shift+Enter** adds a new line, **Esc** closes.
-- **🎤** (bottom right of the box): starts dictation. Dictated text is added to what you typed; you can fix it with the keyboard (dictation pauses) and resume.
-- **⛶** (top left of the box) or **double-click** the island: immersive mode.
+- Hovering the island only makes it wiggle slightly. If you open the box and type or dictate nothing, it closes by itself when you move the mouse away or lose focus.
+- **🎤** (top left of the box): starts dictation. Dictated text is added to what you typed; you can fix it with the keyboard (dictation pauses) and resume.
+- **➤** (bottom right of the box) or **Enter**: send.
+- **Double-click** the island: immersive mode.
 - **Ctrl+Space** (from any program): dictate / send.
 - **Ctrl+Alt+I**: enter or leave immersive mode.
 
