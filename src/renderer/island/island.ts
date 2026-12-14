@@ -347,39 +347,72 @@ function expr(t: number): Expression {
 }
 
 // ---------- bordo gommoso all'hover ----------
+const pin = $<HTMLElement>('.pin');
 const G = { inT: -9, x: 0.5, live: false };
 const BR: Record<string, number> = { s: 14, m: 26, l: 28 };
-/** Un'onda che parte dal punto in cui entra il mouse: veloce all'inizio, poi rallenta e si ferma. */
-function goo(side: number, t: number): number {
-  const d = Math.abs(G.x - side);
-  const tau = t - G.inT - d * 0.16;
+const GOO_END = 4;
+/**
+ * Un'onda che parte dal punto in cui entra il mouse e corre lungo il bordo:
+ * ampia e lenta, rallenta e si smorza fino a fermarsi. L'isola non si sposta.
+ */
+function wave(u: number, t: number): number {
+  const d = Math.abs(G.x - u);
+  const tau = t - G.inT - d * 0.45;
   if (tau < 0) return 0;
-  const a = (1 - 0.55 * d) * Math.exp(-tau * 2.4);
-  const ph = 2 * Math.PI * (0.9 * tau + (4.2 * (1 - Math.exp(-1.8 * tau))) / 1.8);
+  const a = (1 - 0.35 * d) * Math.exp(-tau * 1.15) * Math.min(1, tau / 0.08);
+  const ph = 2 * Math.PI * (0.45 * tau + (1.6 * (1 - Math.exp(-1.2 * tau))) / 1.2);
   return a * Math.sin(ph);
 }
 function gooTick(t: number): void {
   const age = t - G.inT;
-  if (theme.reduced || X.x > 0 || age > 2.2) {
+  if (theme.reduced || X.x > 0 || age > GOO_END) {
     if (G.live) {
       G.live = false;
       pill.classList.remove('goo');
-      pill.style.borderRadius = '';
+      pin.style.clipPath = '';
     }
     return;
   }
+  const w = pin.clientWidth;
+  const h = pin.clientHeight;
+  if (w < 4 || h < 4) return;
   if (!G.live) {
     G.live = true;
     pill.classList.add('goo');
   }
-  const br = pill.classList.contains('rec') ? 26 : pill.classList.contains('sent') ? 24 : BR[ist.size] ?? 14;
-  const l = goo(0, t);
-  const r = goo(1, t);
-  const rxL = br * (1 + 0.75 * l);
-  const rxR = br * (1 + 0.75 * r);
-  const ryL = br * (1 - 0.2 * Math.abs(l));
-  const ryR = br * (1 - 0.2 * Math.abs(r));
-  pill.style.borderRadius = `0 0 ${rxR.toFixed(1)}px ${rxL.toFixed(1)}px / 0 0 ${ryR.toFixed(1)}px ${ryL.toFixed(1)}px`;
+  const br = Math.min(h, pill.classList.contains('rec') ? 26 : pill.classList.contains('sent') ? 24 : BR[ist.size] ?? 14);
+  const A = Math.min(6, Math.max(3.5, h * 0.14)); // escursione del bordo basso, in px
+  const l = wave(0, t);
+  const r = wave(1, t);
+  const rxL = Math.max(4, br * (1 + 0.9 * l));
+  const rxR = Math.max(4, br * (1 + 0.9 * r));
+  const ryL = br;
+  const ryR = br;
+  // il bordo basso: solo verso l'interno, così non serve spazio fuori dall'isola
+  const dy = (u: number) => A * (wave(u, t) - 1) * 0.5 * Math.min(1, (t - G.inT) / 0.15) * Math.exp(-Math.max(0, age - 3) * 2);
+  const pts: string[] = [];
+  const P = (x: number, y: number) => pts.push(`${x.toFixed(1)}px ${y.toFixed(1)}px`);
+  P(0, 0);
+  P(w, 0);
+  const N = 8;
+  for (let i = 0; i <= N; i++) {
+    const th = (i / N) * (Math.PI / 2);
+    const x = w - rxR + rxR * Math.cos(th);
+    const y = h - ryR + ryR * Math.sin(th);
+    P(x, y + dy(x / w) * Math.sin(th));
+  }
+  const M = 24;
+  for (let i = 1; i < M; i++) {
+    const x = w - rxR - ((w - rxR - rxL) * i) / M;
+    P(x, h + dy(x / w));
+  }
+  for (let i = 0; i <= N; i++) {
+    const th = Math.PI / 2 + (i / N) * (Math.PI / 2);
+    const x = rxL + rxL * Math.cos(th);
+    const y = h - ryL + ryL * Math.sin(th);
+    P(x, y + dy(x / w) * Math.sin(th));
+  }
+  pin.style.clipPath = `polygon(${pts.join(',')})`;
 }
 
 function loop(ts: number): void {

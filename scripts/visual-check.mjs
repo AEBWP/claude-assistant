@@ -104,9 +104,9 @@ const islandClip = { x: 0, y: 0, width: 540, height: 230 };
   await wait(p, 3500);
   // hover: l'isola resta ferma, il bordo ondeggia
   await p.hover('#pill', { position: { x: 8, y: 14 } });
-  await wait(p, 120);
+  await wait(p, 350);
   await shot(p, 'isola-hover-1', islandClip);
-  await wait(p, 2400);
+  await wait(p, 4200);
   await shot(p, 'isola-hover-2', islandClip);
   await p.mouse.move(5, 400);
   await wait(p, 900);

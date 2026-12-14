@@ -45,7 +45,7 @@ A small black notch at the top centre of the screen, with two eyes that follow t
 **Controls**
 
 - **Click** the island: opens the box to type to Claude. **Enter** sends, **Shift+Enter** adds a new line, **Esc** closes.
-- Hovering the island keeps it still: a wave starts on its edge where the mouse enters, fast at first, then slows down until it stops. The typing box opens with a smooth animation and grows taller as you type. If it is empty, it closes by itself only when you click outside the island.
+- Hovering the island keeps it still: a wide, slow wave starts where the mouse enters, runs along the corners and the bottom edge, and fades until it stops. The typing box opens with a smooth animation and grows taller as you type. If it is empty, it closes by itself only when you click outside the island.
 - **🎤** (top left of the box): starts dictation. Dictated text is added to what you typed; you can fix it with the keyboard (dictation pauses) and resume.
 - **➤** (bottom right of the box) or **Enter**: send.
 - **Double-click** the island: immersive mode.
